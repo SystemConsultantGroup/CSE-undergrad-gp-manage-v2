@@ -78,6 +78,22 @@ describe('config/index', () => {
     expect(config.minio.bucket).toBe('testbucket');
   });
 
+  test('defaults minio region to us-east-1', () => {
+    delete process.env.MINIO_REGION;
+    delete process.env.MINIO_USE_SSL;
+    const config = loadConfig();
+    expect(config.minio.region).toBe('us-east-1');
+    expect(config.minio.useSSL).toBeUndefined();
+  });
+
+  test('overrides minio region and useSSL from env', () => {
+    process.env.MINIO_REGION = 'ap-northeast-2';
+    process.env.MINIO_USE_SSL = 'false';
+    const config = loadConfig();
+    expect(config.minio.region).toBe('ap-northeast-2');
+    expect(config.minio.useSSL).toBe(false);
+  });
+
   test('overrides session secret from env', () => {
     process.env.SESSION_SECRET = 'mysecret';
     const config = loadConfig();

@@ -66,6 +66,10 @@ MINIO_ENDPOINT=127.0.0.1:9000
 MINIO_ACCESS_KEY=
 MINIO_SECRET_KEY=
 MINIO_BUCKET=cssys-files
+# 선택: 포트(미지정 시 https=443, http=80), SSL 여부(미지정 시 엔드포인트 스킴으로 판단), 리전(기본 us-east-1)
+MINIO_PORT=
+MINIO_USE_SSL=
+MINIO_REGION=
 
 # App
 PORT=8091

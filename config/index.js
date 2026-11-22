@@ -97,6 +97,12 @@ function applyEnv(baseConfig) {
   const minioBucket = pick('MINIO_BUCKET');
   if (minioBucket !== undefined) config.minio.bucket = minioBucket;
 
+  const minioRegion = pick('MINIO_REGION');
+  if (minioRegion !== undefined && minioRegion !== '') config.minio.region = minioRegion;
+
+  const minioUseSSL = parseBoolean(pick('MINIO_USE_SSL'));
+  if (minioUseSSL !== undefined) config.minio.useSSL = minioUseSSL;
+
   return config;
 }
 
@@ -129,6 +135,7 @@ const baseConfig = {
     accessKey: '',
     secretKey: '',
     bucket: '',
+    region: 'us-east-1',
   },
 };
 
