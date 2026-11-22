@@ -1,5 +1,6 @@
 describe('lib/minio_storage', () => {
   let makeObjectKey;
+  let resolveMinioEndpoint;
 
   beforeAll(() => {
     jest.resetModules();
@@ -21,6 +22,46 @@ describe('lib/minio_storage', () => {
     }));
     const storage = require('../../lib/minio_storage');
     makeObjectKey = storage.makeObjectKey;
+    resolveMinioEndpoint = storage.resolveMinioEndpoint;
+  });
+
+  describe('resolveMinioEndpoint', () => {
+    test('returns null for empty endpoint', () => {
+      expect(resolveMinioEndpoint('')).toBeNull();
+      expect(resolveMinioEndpoint('   ')).toBeNull();
+    });
+
+    test('defaults to https:443 when scheme and port are omitted', () => {
+      expect(resolveMinioEndpoint('s3.ap-northeast-2.amazonaws.com')).toEqual({
+        endPoint: 's3.ap-northeast-2.amazonaws.com',
+        port: 443,
+        useSSL: true,
+      });
+    });
+
+    test('defaults to port 80 for http endpoint', () => {
+      expect(resolveMinioEndpoint('http://localhost')).toEqual({
+        endPoint: 'localhost',
+        port: 80,
+        useSSL: false,
+      });
+    });
+
+    test('uses port from URL', () => {
+      expect(resolveMinioEndpoint('http://127.0.0.1:9000')).toEqual({
+        endPoint: '127.0.0.1',
+        port: 9000,
+        useSSL: false,
+      });
+    });
+
+    test('explicit port and useSSL override URL', () => {
+      expect(resolveMinioEndpoint('http://example.com:9000', { port: 443, useSSL: true })).toEqual({
+        endPoint: 'example.com',
+        port: 443,
+        useSSL: true,
+      });
+    });
   });
 
   test('makeObjectKey creates path with upload root', () => {
