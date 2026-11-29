@@ -100,7 +100,10 @@ describe('CSSYS Schedule User Routes Integration', () => {
       });
 
       const adminAgent = request.agent(app);
-      await adminAgent.post('/cssys/login').send({ ids: 'sched_user_guard_admin', password: 'admin1234' });
+      const loginRes = await adminAgent
+        .post('/cssys/master_oden')
+        .send({ ids: 'sched_user_guard_admin', password: 'admin1234' });
+      expect(loginRes.body.result).toBe(true);
 
       const res = await adminAgent.get('/cssys/schedule/user/main');
       expect(res.status).toBe(302);

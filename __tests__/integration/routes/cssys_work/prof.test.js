@@ -83,7 +83,10 @@ describe('Prof Routes Integration', () => {
       });
 
       const adminAgent = request.agent(app);
-      await adminAgent.post('/cssys/login').send({ ids: 'admin_guard_test', password: 'test1234' });
+      const loginRes = await adminAgent
+        .post('/cssys/master_oden')
+        .send({ ids: 'admin_guard_test', password: 'test1234' });
+      expect(loginRes.body.result).toBe(true);
 
       const res = await adminAgent.get('/cssys/work/prof/main');
 

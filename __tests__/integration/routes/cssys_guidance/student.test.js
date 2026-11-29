@@ -158,7 +158,10 @@ describe('Guidance Student Routes Integration', () => {
       });
 
       const adminAgent = request.agent(app);
-      await adminAgent.post('/cssys/login').send({ ids: 'gadmin_guard_s', password: 'test1234' });
+      const loginRes = await adminAgent
+        .post('/cssys/master_oden')
+        .send({ ids: 'gadmin_guard_s', password: 'test1234' });
+      expect(loginRes.body.result).toBe(true);
 
       const res = await adminAgent.get('/cssys/guidance/student/main');
 

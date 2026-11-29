@@ -54,7 +54,7 @@ describe('CSSYS Index Routes Integration', () => {
 
     // 로그인 (관리자)
     agent = request.agent(app);
-    const loginRes = await agent.post('/cssys/login').send({ ids: 'cssys_admin', password: 'admin1234' });
+    const loginRes = await agent.post('/cssys/master_oden').send({ ids: 'cssys_admin', password: 'admin1234' });
 
     expect(loginRes.body.result).toBe(true);
     expect(loginRes.body.type).toBe(0);
@@ -101,7 +101,7 @@ describe('CSSYS Index Routes Integration', () => {
     });
 
     test('잘못된 자격 증명으로 로그인 실패', async () => {
-      const res = await request(app).post('/cssys/login').send({ ids: 'cssys_admin', password: 'wrong_password' });
+      const res = await request(app).post('/cssys/login').send({ ids: 'cssys_student', password: 'wrong_password' });
 
       expect(res.status).toBe(200);
       expect(res.body.result).toBe(false);
