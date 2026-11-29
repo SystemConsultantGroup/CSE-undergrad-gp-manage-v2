@@ -10,7 +10,7 @@ module.exports = async function globalSetup() {
   const [mysqlContainer, minioContainer] = await Promise.all([
     new MySqlContainer('mysql:8.0').withDatabase('test_integration').withRootPassword('testroot').start(),
 
-    new GenericContainer('minio/minio')
+    new GenericContainer('pgsty/silo:RELEASE.2026-09-16T00-00-00Z')
       .withCommand(['server', '/data'])
       .withEnvironment({
         MINIO_ROOT_USER: 'minioadmin',
