@@ -57,9 +57,7 @@ function renderLogin(req, res, options) {
 
 function isAdminPath(path) {
   return (
-    path.indexOf('/work/admin') === 0 ||
-    path.indexOf('/guidance/admin') === 0 ||
-    path.indexOf('/schedule/admin') === 0
+    path.indexOf('/work/admin') === 0 || path.indexOf('/guidance/admin') === 0 || path.indexOf('/schedule/admin') === 0
   );
 }
 
