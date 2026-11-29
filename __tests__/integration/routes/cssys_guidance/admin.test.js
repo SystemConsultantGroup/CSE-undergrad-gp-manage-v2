@@ -403,7 +403,7 @@ describe('Guidance Admin Routes Integration', () => {
     test('교수 신규 등록 성공', async () => {
       const res = await agent.post('/cssys/guidance/admin/prof_register').send({
         ids: 'g_new_prof_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '신규교수',
         email: 'gnewprof@test.com',
         phone: '010-1111-1111',
@@ -425,7 +425,7 @@ describe('Guidance Admin Routes Integration', () => {
     test('중복 아이디 등록 실패', async () => {
       const res = await agent.post('/cssys/guidance/admin/prof_register').send({
         ids: 'g_new_prof_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '중복교수',
         email: 'gdup@test.com',
         phone: '010-2222-2222',
@@ -464,7 +464,7 @@ describe('Guidance Admin Routes Integration', () => {
       const res = await agent.post('/cssys/guidance/admin/prof_register').send({
         id: user.id,
         ids: 'g_new_prof_reg',
-        password: 'newpass999',
+        password: 'New!Pass999',
         name: '수정된교수',
         email: 'gupdated_prof@test.com',
         phone: '010-3333-3333',
@@ -475,7 +475,7 @@ describe('Guidance Admin Routes Integration', () => {
       expect(res.body.result).toBe(true);
 
       const updated = await guidanceModels.User.findByPk(user.id);
-      expect(updated.password).toBe(sha256('newpass999'));
+      expect(updated.password).toBe(sha256('New!Pass999'));
     });
   });
 
@@ -685,7 +685,7 @@ describe('Guidance Admin Routes Integration', () => {
 
       const res = await agent.post('/cssys/guidance/admin/student_register').send({
         ids: 'g_new_student_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '신규학생',
         email: 'gnewstudent@test.com',
         phone: '010-4444-4444',
@@ -722,7 +722,7 @@ describe('Guidance Admin Routes Integration', () => {
     test('중복 아이디 등록 실패', async () => {
       const res = await agent.post('/cssys/guidance/admin/student_register').send({
         ids: 'g_new_student_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '중복학생',
         email: 'gdup@test.com',
         phone: '010-5555-5555',

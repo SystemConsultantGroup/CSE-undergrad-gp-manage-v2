@@ -2,11 +2,7 @@ var config = require('../../config');
 var models = require('../../models/cssys_schedule');
 var express = require('express');
 var router = express.Router();
-var crypto = require('crypto');
-
-function sha256(input) {
-  return crypto.createHash('sha256').update(String(input)).digest('hex');
-}
+const preparePassword = require('../../lib/password-policy');
 
 // 어드민 로그인 인증 예외 처리
 router.all('*', function (req, res, next) {
@@ -88,8 +84,8 @@ router.post('/user_register', async function (req, res, next) {
         },
       });
       if (user !== null) {
-        if (req.body.password === '') req.body.password = user.password;
-        else req.body.password = sha256(req.body.password);
+        const passwordError = preparePassword(req.body, req.body.password, user);
+        if (passwordError) return res.send({ result: false, text: passwordError });
         req.body.time = new Date();
         req.body.ip = req.ip;
         await user.update(req.body);
@@ -107,7 +103,8 @@ router.post('/user_register', async function (req, res, next) {
       });
       if (user === null) {
         req.body.type = 3;
-        req.body.password = sha256(req.body.password);
+        const passwordError = preparePassword(req.body, req.body.password);
+        if (passwordError) return res.send({ result: false, text: passwordError });
         req.body.time = new Date();
         req.body.ip = req.ip;
         req.body.title = req.body.ids + "'s Calendar";

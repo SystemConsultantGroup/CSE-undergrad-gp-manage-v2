@@ -2,17 +2,13 @@ var config = require('../../config');
 var models = require('../../models/cssys_work');
 var express = require('express');
 var router = express.Router();
-var crypto = require('crypto');
+const preparePassword = require('../../lib/password-policy');
 var moment = require('moment');
 var path = require('path');
 var multer = require('multer'); // upload하는데 필요함
 var xlsx = require('node-xlsx');
 var fs = require('fs');
 var { Op } = require('sequelize');
-
-function sha256(input) {
-  return crypto.createHash('sha256').update(String(input)).digest('hex');
-}
 
 // 로그인 인증 예외 처리
 router.all('*', function (req, res, next) {
@@ -1001,7 +997,8 @@ router.post('/config', async function (req, res, next) {
         time: new Date(),
         ip: req.ip,
       };
-      if (req.body.password !== '') tmp.password = sha256(req.body.password);
+      const passwordError = preparePassword(tmp, req.body.password, user);
+      if (passwordError) return res.send({ result: false, text: passwordError });
       await user.update(tmp);
       res.send({
         result: true,

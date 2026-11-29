@@ -615,14 +615,14 @@ describe('Student Routes Integration', () => {
       const res = await agent.post('/cssys/work/student/config').send({
         email: 'student@test.com',
         phone: '010-9876-5432',
-        password: 'newstudentpass',
+        password: 'Student!42',
       });
 
       expect(res.status).toBe(200);
       expect(res.body.result).toBe(true);
 
       const updated = await workModels.User.findByPk(studentUser.id);
-      expect(updated.password).toBe(sha256('newstudentpass'));
+      expect(updated.password).toBe(sha256('Student!42'));
 
       // 복원 (후속 테스트를 위해)
       await updated.update({ password: sha256('test1234') });

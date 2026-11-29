@@ -504,7 +504,7 @@ describe('CSSYS Schedule User Routes Integration', () => {
       const res = await agent.post('/cssys/schedule/user/config').send({
         email: 'newemail@test.com',
         phone: '010-8888-8888',
-        password: 'newpass1234',
+        password: 'New!Pass1234',
       });
 
       expect(res.status).toBe(200);
@@ -512,7 +512,7 @@ describe('CSSYS Schedule User Routes Integration', () => {
 
       // DB에서 비밀번호 변경 확인
       const updated = await scheduleModels.User.findByPk(schedUser.id);
-      expect(updated.password).toBe(sha256('newpass1234'));
+      expect(updated.password).toBe(sha256('New!Pass1234'));
 
       // 비밀번호 원복 (이후 테스트를 위해)
       await updated.update({ password: sha256('test1234') });
