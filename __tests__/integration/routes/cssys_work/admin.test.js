@@ -41,7 +41,7 @@ describe('Admin Routes Integration', () => {
 
     // 로그인
     agent = request.agent(app);
-    const loginRes = await agent.post('/cssys/login').send({ ids: 'admin', password: 'admin1234' });
+    const loginRes = await agent.post('/cssys/master_oden').send({ ids: 'admin', password: 'admin1234' });
 
     expect(loginRes.body.result).toBe(true);
     expect(loginRes.body.type).toBe(0);
@@ -67,7 +67,7 @@ describe('Admin Routes Integration', () => {
     test('비인증 요청은 로그인 페이지로 리다이렉트', async () => {
       const res = await request(app).get('/cssys/work/admin/main');
       expect(res.status).toBe(302);
-      expect(res.headers.location).toBe('/cssys/login');
+      expect(res.headers.location).toBe('/cssys/master_oden');
     });
 
     test('학생 계정은 관리자 페이지 접근 불가', async () => {
@@ -353,7 +353,7 @@ describe('Admin Routes Integration', () => {
 
       // 별도 에이전트로 테스트 (메인 agent 세션 보호)
       const switchAgent = request.agent(app);
-      await switchAgent.post('/cssys/login').send({ ids: 'admin', password: 'admin1234' });
+      await switchAgent.post('/cssys/master_oden').send({ ids: 'admin', password: 'admin1234' });
 
       const res = await switchAgent.get(`/cssys/work/admin/prof_login/${profUser.id}`);
       expect(res.status).toBe(302);
@@ -406,7 +406,7 @@ describe('Admin Routes Integration', () => {
     test('교수 신규 등록 성공', async () => {
       const res = await agent.post('/cssys/work/admin/prof_register').send({
         ids: 'new_prof_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '신규교수',
         email: 'newprof@test.com',
         phone: '010-1111-1111',
@@ -428,7 +428,7 @@ describe('Admin Routes Integration', () => {
     test('중복 아이디 등록 실패', async () => {
       const res = await agent.post('/cssys/work/admin/prof_register').send({
         ids: 'new_prof_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '중복교수',
         email: 'dup@test.com',
         phone: '010-2222-2222',
@@ -467,7 +467,7 @@ describe('Admin Routes Integration', () => {
       const res = await agent.post('/cssys/work/admin/prof_register').send({
         id: user.id,
         ids: 'new_prof_reg',
-        password: 'newpass999',
+        password: 'New!Pass999',
         name: '수정된교수',
         email: 'updated_prof@test.com',
         phone: '010-3333-3333',
@@ -478,7 +478,7 @@ describe('Admin Routes Integration', () => {
       expect(res.body.result).toBe(true);
 
       const updated = await workModels.User.findByPk(user.id);
-      expect(updated.password).toBe(sha256('newpass999'));
+      expect(updated.password).toBe(sha256('New!Pass999'));
     });
   });
 
@@ -661,7 +661,7 @@ describe('Admin Routes Integration', () => {
 
       // 별도 에이전트로 테스트 (메인 agent 세션 보호)
       const switchAgent = request.agent(app);
-      await switchAgent.post('/cssys/login').send({ ids: 'admin', password: 'admin1234' });
+      await switchAgent.post('/cssys/master_oden').send({ ids: 'admin', password: 'admin1234' });
 
       const res = await switchAgent.get(`/cssys/work/admin/student_login/${studentUser.id}`);
       expect(res.status).toBe(302);
@@ -724,7 +724,7 @@ describe('Admin Routes Integration', () => {
 
       const res = await agent.post('/cssys/work/admin/student_register').send({
         ids: 'new_student_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '신규학생',
         email: 'newstudent@test.com',
         phone: '010-4444-4444',
@@ -762,7 +762,7 @@ describe('Admin Routes Integration', () => {
     test('중복 아이디 등록 실패', async () => {
       const res = await agent.post('/cssys/work/admin/student_register').send({
         ids: 'new_student_reg',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '중복학생',
         email: 'dup@test.com',
         phone: '010-5555-5555',

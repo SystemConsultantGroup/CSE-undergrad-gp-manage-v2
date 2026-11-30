@@ -4,7 +4,7 @@ var models_ = require('../../models/cssys');
 var express = require('express');
 var router = express.Router();
 var fs = require('fs');
-var crypto = require('crypto');
+const preparePassword = require('../../lib/password-policy');
 var moment = require('moment');
 var storage = require('../../lib/minio_storage');
 var { Op } = require('sequelize');
@@ -13,10 +13,6 @@ var upload = multer({
   dest: './webdata_tmp/',
   limits: { fileSize: 1024 * 1024 * 100 },
 });
-
-function sha256(input) {
-  return crypto.createHash('sha256').update(String(input)).digest('hex');
-}
 
 function saveUploadedFileToStorage(req, file, section) {
   var objectKey = storage.makeObjectKey(['work', section], file.originalname);
@@ -988,7 +984,8 @@ router.post('/config', async function (req, res, next) {
         time: new Date(),
         ip: req.ip,
       };
-      if (req.body.password !== '') tmp.password = sha256(req.body.password);
+      const passwordError = preparePassword(tmp, req.body.password, user);
+      if (passwordError) return res.send({ result: false, text: passwordError });
       await user.update(tmp);
       res.send({
         result: true,

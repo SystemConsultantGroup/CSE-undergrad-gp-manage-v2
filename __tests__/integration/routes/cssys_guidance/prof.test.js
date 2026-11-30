@@ -108,7 +108,8 @@ describe('Guidance Prof Routes Integration', () => {
       });
 
       const adminAgent = request.agent(app);
-      await adminAgent.post('/cssys/login').send({ ids: 'gadmin_guard', password: 'test1234' });
+      const loginRes = await adminAgent.post('/cssys/master_oden').send({ ids: 'gadmin_guard', password: 'test1234' });
+      expect(loginRes.body.result).toBe(true);
 
       const res = await adminAgent.get('/cssys/guidance/prof/main');
 
@@ -554,14 +555,14 @@ describe('Guidance Prof Routes Integration', () => {
       const res = await agent.post('/cssys/guidance/prof/config').send({
         email: 'gprof@test.com',
         phone: '010-1111-1111',
-        password: 'newpass999',
+        password: 'New!Pass999',
       });
 
       expect(res.status).toBe(200);
       expect(res.body.result).toBe(true);
 
       const updated = await guidanceModels.User.findByPk(profUser.id);
-      expect(updated.password).toBe(sha256('newpass999'));
+      expect(updated.password).toBe(sha256('New!Pass999'));
 
       // 원래 비밀번호로 복원 (후속 테스트를 위해)
       await updated.update({ password: sha256('test1234') });

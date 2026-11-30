@@ -4,7 +4,7 @@ const models_w = require('../../models/cssys_work');
 var express = require('express');
 var router = express.Router();
 var fs = require('fs');
-var crypto = require('crypto');
+const preparePassword = require('../../lib/password-policy');
 var { Op } = require('sequelize');
 var moment = require('moment');
 var xlsx = require('node-xlsx');
@@ -16,10 +16,6 @@ var upload = multer({
   dest: './webdata_tmp/',
   limits: { fileSize: 1024 * 1024 * 100 },
 });
-
-function sha256(input) {
-  return crypto.createHash('sha256').update(String(input)).digest('hex');
-}
 
 // 어드민 로그인 인증 예외 처리
 router.all('*', function (req, res, next) {
@@ -388,8 +384,8 @@ router.post('/prof_register', function (req, res, next) {
       },
     }).then(function (user) {
       if (user !== null) {
-        if (req.body.password === '') req.body.password = user.password;
-        else req.body.password = sha256(req.body.password);
+        const passwordError = preparePassword(req.body, req.body.password, user);
+        if (passwordError) return res.send({ result: false, text: passwordError });
         req.body.time = new Date();
         req.body.ip = req.ip;
         user.update(req.body).then(function (user) {
@@ -409,7 +405,8 @@ router.post('/prof_register', function (req, res, next) {
     }).then(function (user) {
       if (user === null) {
         req.body.type = 1;
-        req.body.password = sha256(req.body.password);
+        const passwordError = preparePassword(req.body, req.body.password);
+        if (passwordError) return res.send({ result: false, text: passwordError });
         req.body.time = new Date();
         req.body.ip = req.ip;
         models.User.create(req.body).then(function (user) {
@@ -476,7 +473,6 @@ router.post('/prof_excel_register', upload.single('file'), async function (req, 
 
         var errFlag = false;
         try {
-          if (data[1]) userTmp.password = sha256(data[1].toString());
           if (data[2]) userTmp.name = data[2];
           if (data[3]) userTmp.email = data[3];
           if (data[4]) userTmp.phone = data[4];
@@ -501,12 +497,14 @@ router.post('/prof_excel_register', upload.single('file'), async function (req, 
               },
               include: [models.Prof],
             });
+            const password = data[1] == null ? undefined : String(data[1]);
+            const passwordError = preparePassword(userTmp, password, user);
+            if (passwordError) {
+              text += '[ ' + data[0] + ' ] ' + passwordError + '\n';
+              continue;
+            }
             if (user === null) {
               // 아이디 없을시 생성
-              if (!userTmp.password) {
-                text += '[ ' + data[0] + ' ] 비밀번호가 없어 신규 계정을 생성할 수 없습니다.\n';
-                continue;
-              }
               try {
                 var newUser = await models.User.create(userTmp);
                 try {
@@ -990,9 +988,9 @@ router.post('/student_register', function (req, res, next) {
       include: [models_w.Student],
     }).then(function (user) {
       if (user !== null) {
-        if (req.body.password === '') req.body.password = user.password;
-        else req.body.password = sha256(req.body.password);
         req.body.ids = user.ids; // 보안상 추가
+        const passwordError = preparePassword(req.body, req.body.password, user);
+        if (passwordError) return res.send({ result: false, text: passwordError });
         user.update(req.body).then(async function (user) {
           await models.Student.update(
             {
@@ -1021,7 +1019,8 @@ router.post('/student_register', function (req, res, next) {
       },
     }).then(function (user) {
       if (user === null) {
-        req.body.password = sha256(req.body.password);
+        const passwordError = preparePassword(req.body, req.body.password);
+        if (passwordError) return res.send({ result: false, text: passwordError });
         req.body.SystemId = 1; // default 값으로 입력(생활배정)
         req.body.note = '';
         req.body.comment = '';
@@ -1110,7 +1109,6 @@ router.post('/student_excel_register', upload.single('file'), async function (re
 
         var errFlag = false;
         try {
-          if (data[1]) userTmp.password = sha256(data[1].toString());
           if (data[2]) userTmp.name = data[2];
           if (data[3]) userTmp.email = data[3];
           if (data[4]) userTmp.phone = data[4];
@@ -1203,6 +1201,12 @@ router.post('/student_excel_register', upload.single('file'), async function (re
               },
               include: [models_w.Student],
             });
+            const password = data[1] == null ? undefined : String(data[1]);
+            const passwordError = preparePassword(userTmp, password, user);
+            if (passwordError) {
+              text += '[ ' + data[0] + ' ] ' + passwordError + '\n';
+              continue;
+            }
             if (user === null) {
               // 아이디 없을시 생성
               try {

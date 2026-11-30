@@ -38,7 +38,7 @@ describe('CSSYS Schedule Admin Routes Integration', () => {
 
     // 로그인
     agent = request.agent(app);
-    const loginRes = await agent.post('/cssys/login').send({ ids: 'sched_admin', password: 'admin1234' });
+    const loginRes = await agent.post('/cssys/master_oden').send({ ids: 'sched_admin', password: 'admin1234' });
 
     expect(loginRes.body.result).toBe(true);
     expect(loginRes.body.type).toBe(0);
@@ -51,7 +51,7 @@ describe('CSSYS Schedule Admin Routes Integration', () => {
     test('비인증 요청은 로그인 페이지로 리다이렉트', async () => {
       const res = await request(app).get('/cssys/schedule/admin/main');
       expect(res.status).toBe(302);
-      expect(res.headers.location).toBe('/cssys/login');
+      expect(res.headers.location).toBe('/cssys/master_oden');
     });
 
     test('type=3 유저는 관리자 페이지 접근 불가', async () => {
@@ -196,7 +196,7 @@ describe('CSSYS Schedule Admin Routes Integration', () => {
     test('새 유저 생성 성공 (type=3)', async () => {
       const res = await agent.post('/cssys/schedule/admin/user_register').send({
         ids: 'new_sched_user',
-        password: 'newpass1234',
+        password: 'New!Pass1234',
         name: '새유저',
         email: 'new@test.com',
         phone: '010-3333-3333',
@@ -232,7 +232,7 @@ describe('CSSYS Schedule Admin Routes Integration', () => {
     test('중복 아이디로 유저 생성 실패', async () => {
       const res = await agent.post('/cssys/schedule/admin/user_register').send({
         ids: 'new_sched_user',
-        password: 'pass1234',
+        password: 'Pass!1234',
         name: '중복유저',
         email: 'dup@test.com',
         phone: '010-4444-4444',
