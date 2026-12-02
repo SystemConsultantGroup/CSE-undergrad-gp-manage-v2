@@ -136,7 +136,8 @@ jQuery(document).ready(function($) {
                         pct: 100,
                         finish: function() {
                             if (res.result) {
-                                if(res.type==3) window.location.href = '/cssys/schedule';
+                                if (res.redirect) window.location.href = res.redirect;
+                                else if(res.type==3) window.location.href = '/cssys/schedule';
                                 else {
                                     $('#modalSelectMode').modal('toggle');
                                     //window.location.href = '/cssys/work';

@@ -21,6 +21,7 @@ async function createProfUser(models, overrides = {}) {
   const user = await models.User.create({
     ids: uniqueId('prof'),
     password: sha256('test1234'),
+    password_valid: true,
     name: '테스트교수',
     email: 'prof@test.com',
     phone: '010-1234-5678',
@@ -43,6 +44,7 @@ async function createStudentUser(models, profId, systemId, overrides = {}) {
   const user = await models.User.create({
     ids: uniqueId('student'),
     password: sha256('test1234'),
+    password_valid: true,
     name: '테스트학생',
     email: 'student@test.com',
     phone: '010-9876-5432',

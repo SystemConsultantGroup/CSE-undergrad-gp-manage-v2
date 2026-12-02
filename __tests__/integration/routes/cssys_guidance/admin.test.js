@@ -22,6 +22,7 @@ describe('Guidance Admin Routes Integration', () => {
     adminUser = await guidanceModels.User.create({
       ids: 'admin',
       password: sha256('admin1234'),
+      password_valid: true,
       name: '관리자',
       email: 'admin@test.com',
       phone: '010-0000-0000',
@@ -69,6 +70,7 @@ describe('Guidance Admin Routes Integration', () => {
       const profUser = await guidanceModels.User.create({
         ids: 'g_admin_guard_prof',
         password: sha256('test1234'),
+        password_valid: true,
         name: '가드교수',
         email: 'gprof@test.com',
         phone: '010-1234-5678',
@@ -83,6 +85,7 @@ describe('Guidance Admin Routes Integration', () => {
       const studentUser = await guidanceModels.User.create({
         ids: 'g_student_admin_guard',
         password: sha256('test1234'),
+        password_valid: true,
         name: '가드학생',
         email: 'gstudent@test.com',
         phone: '010-9876-5432',
@@ -114,6 +117,7 @@ describe('Guidance Admin Routes Integration', () => {
       const profUser = await guidanceModels.User.create({
         ids: 'g_admin_guard_prof2',
         password: sha256('test1234'),
+        password_valid: true,
         name: '가드교수2',
         email: 'gprof2@test.com',
         phone: '010-1111-2222',

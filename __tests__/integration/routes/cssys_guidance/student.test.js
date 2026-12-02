@@ -22,6 +22,7 @@ describe('Guidance Student Routes Integration', () => {
     profUser = await workModels.User.create({
       ids: 'gprof_s',
       password: sha256('test1234'),
+      password_valid: true,
       name: '생활지도교수',
       email: 'gprof_s@test.com',
       phone: '010-1111-1111',
@@ -37,6 +38,7 @@ describe('Guidance Student Routes Integration', () => {
     studentUser = await workModels.User.create({
       ids: 'gstudent2',
       password: sha256('test1234'),
+      password_valid: true,
       name: '생활지도학생',
       email: 'gstudent2@test.com',
       phone: '010-2222-2222',
@@ -111,6 +113,7 @@ describe('Guidance Student Routes Integration', () => {
       success: 1,
       ids: 'gstudent2',
       password: sha256('test1234'),
+      password_valid: true,
       time: new Date(),
       ip: '127.0.0.1',
     });
@@ -148,6 +151,7 @@ describe('Guidance Student Routes Integration', () => {
       await workModels.User.create({
         ids: 'gadmin_guard_s',
         password: sha256('test1234'),
+        password_valid: true,
         name: '관리자',
         email: 'gadmin_s@test.com',
         phone: '010-0000-0000',

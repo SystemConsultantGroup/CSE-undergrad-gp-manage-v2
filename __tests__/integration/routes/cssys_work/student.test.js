@@ -58,6 +58,7 @@ describe('Student Routes Integration', () => {
       success: 1,
       ids: 'integstudent',
       password: sha256('test1234'),
+      password_valid: true,
       time: new Date(),
       ip: '127.0.0.1',
     });

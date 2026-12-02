@@ -31,4 +31,22 @@ describe('preparePassword', () => {
     expect(preparePassword(attributes, input, { ids: 'User42' })).toBeNull();
     expect(attributes).not.toHaveProperty('password');
   });
+
+  test('marks validated new and self-service passwords valid but requires a change after a staff reset', () => {
+    const existing = { ids: 'User42' };
+    const initial = { ids: 'User42', password_valid: false };
+    const selfService = {};
+    const staff = { password_valid: true };
+    const unchanged = { password_valid: true };
+    const password = 'Example!42';
+
+    expect(preparePassword(initial, password)).toBeNull();
+    expect(initial.password_valid).toBe(true);
+    expect(preparePassword(selfService, password, existing)).toBeNull();
+    expect(selfService.password_valid).toBe(true);
+    expect(preparePassword(staff, password, existing, { requireChange: true })).toBeNull();
+    expect(staff.password_valid).toBe(false);
+    expect(preparePassword(unchanged, '', existing, { requireChange: true })).toBeNull();
+    expect(unchanged).not.toHaveProperty('password_valid');
+  });
 });

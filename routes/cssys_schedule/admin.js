@@ -84,7 +84,7 @@ router.post('/user_register', async function (req, res, next) {
         },
       });
       if (user !== null) {
-        const passwordError = preparePassword(req.body, req.body.password, user);
+        const passwordError = preparePassword(req.body, req.body.password, user, { requireChange: true });
         if (passwordError) return res.send({ result: false, text: passwordError });
         req.body.time = new Date();
         req.body.ip = req.ip;
