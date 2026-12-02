@@ -30,6 +30,7 @@ describe('CSSYS Index Routes Integration', () => {
     adminUser = await cssysModels.User.create({
       ids: 'cssys_admin',
       password: sha256('admin1234'),
+      password_valid: true,
       name: '관리자',
       email: 'admin@test.com',
       phone: '010-0000-0000',
@@ -43,6 +44,7 @@ describe('CSSYS Index Routes Integration', () => {
     normalUser = await cssysModels.User.create({
       ids: 'cssys_student',
       password: sha256('test1234'),
+      password_valid: true,
       name: '테스트학생',
       email: 'student@test.com',
       phone: '010-1111-1111',
@@ -112,6 +114,88 @@ describe('CSSYS Index Routes Integration', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.result).toBe(false);
+    });
+  });
+
+  describe('Required password change', () => {
+    const changePath = '/cssys/password/change';
+    const oldPassword = 'Legacy!123';
+    const newPassword = 'New!Rock82';
+
+    test('requires the current password, enforces the policy and unlocks the same account after a change', async () => {
+      const account = await cssysModels.User.create({
+        ids: 'pending_student',
+        password: sha256(oldPassword),
+        type: 2,
+        time: new Date(),
+        ip: '127.0.0.1',
+      });
+      expect(account.password_valid).toBe(false);
+
+      const pending = request.agent(app);
+      await pending.get(changePath).expect(302).expect('Location', '/cssys/login');
+      const login = await pending.post('/cssys/login').send({ ids: account.ids, password: oldPassword }).expect(200);
+      expect(login.body).toEqual({ result: true, type: 2, redirect: changePath });
+      await pending.get('/cssys/login').expect(302).expect('Location', changePath);
+      await pending.get('/cssys/work/student/config').expect(302).expect('Location', changePath);
+      const blocked = await pending
+        .post('/cssys/work/student/config')
+        .set('X-Requested-With', 'XMLHttpRequest')
+        .send({ password: newPassword })
+        .expect(403);
+      expect(blocked.body).toEqual({ result: false, redirect: changePath });
+
+      const page = await pending.get(changePath).expect(200).expect('Cache-Control', 'no-store');
+      expect(page.text).toContain('서비스를 이용하려면 비밀번호를 변경해주세요.');
+      expect(page.text).toContain('password-policy-help');
+      const token = page.text.match(/name="token" value="([a-f0-9]{64})"/)[1];
+      const change = (data) =>
+        pending
+          .post(changePath)
+          .type('form')
+          .send({
+            token,
+            current_password: oldPassword,
+            password: newPassword,
+            password_confirm: newPassword,
+            ...data,
+          });
+      await change({ token: 'bad' }).expect(403);
+      await change({ current_password: 'incorrect' }).expect(400);
+      await change({ password_confirm: 'Different!77' }).expect(400);
+      await change({ password: 'short', password_confirm: 'short' }).expect(400);
+      await change({ password: oldPassword, password_confirm: oldPassword }).expect(400);
+      await change({ password: 'PENDING_STUDENT!3', password_confirm: 'PENDING_STUDENT!3' }).expect(400);
+      await account.reload();
+      expect(account.password_valid).toBe(false);
+      expect(account.password).toBe(sha256(oldPassword));
+
+      const changed = await change({}).expect(303).expect('Location', '/cssys/work/student/main');
+      expect(changed.headers['set-cookie'][0].split(';')[0]).not.toEqual(login.headers['set-cookie'][0].split(';')[0]);
+      await account.reload();
+      expect(account.password_valid).toBe(true);
+      expect(account.password).toBe(sha256(newPassword));
+      await pending.get('/cssys/work/student/config').expect(200);
+      const oldLogin = await request(app).post('/cssys/login').send({ ids: account.ids, password: oldPassword });
+      expect(oldLogin.body.result).toBe(false);
+      const newLogin = await request(app).post('/cssys/login').send({ ids: account.ids, password: newPassword });
+      expect(newLogin.body).toEqual({ result: true, type: 2 });
+    });
+
+    test('also blocks an administrator until a change and allows logout', async () => {
+      const account = await cssysModels.User.create({
+        ids: 'pending_admin',
+        password: sha256(oldPassword),
+        type: 0,
+        time: new Date(),
+        ip: '127.0.0.1',
+      });
+      const pending = request.agent(app);
+      const login = await pending.post('/cssys/master_oden').send({ ids: account.ids, password: oldPassword });
+      expect(login.body).toEqual({ result: true, type: 0, redirect: changePath });
+      await pending.get('/cssys/work/admin/main').expect(302).expect('Location', changePath);
+      await pending.get('/cssys/logout').expect(302).expect('Location', 'login');
+      await pending.get(changePath).expect(302).expect('Location', '/cssys/login');
     });
   });
 

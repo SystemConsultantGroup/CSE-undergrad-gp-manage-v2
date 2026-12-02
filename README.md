@@ -157,6 +157,12 @@ docker build -t cse-undergrad-gp-manage .
 docker run -p 8091:8091 --env-file .env cse-undergrad-gp-manage
 ```
 
+### 강제 비밀번호 변경 배포
+
+이 기능을 처음 배포할 때는 운영 DB를 백업하고, 새 버전이 시작되기 전에 CSE 데이터베이스에 [마이그레이션](migrations/001-add-password-valid.sql)을 한 번 적용합니다. 현재 `main` 머지가 운영 배포를 시작하므로 운영에서는 **머지 전에** 적용합니다.
+
+기존 계정은 변경 대상이 됩니다. 새로 등록한 계정은 초기 비밀번호가 기준을 충족하면 바로 이용할 수 있고, 관리자가 기존 계정의 비밀번호를 재설정하면 해당 계정은 다음 로그인에서 비밀번호를 변경해야 합니다.
+
 ## CI/CD
 
 `main` 브랜치에 푸시하면 자동으로:

@@ -7,6 +7,8 @@ var { Op } = require('sequelize');
 var moment = require('moment');
 var storage = require('../../lib/minio_storage');
 var multer = require('multer');
+const preparePassword = require('../../lib/password-policy');
+const passwordChangePath = '/cssys/password/change';
 
 var upload = multer({
   dest: './webdata_tmp/',
@@ -45,6 +47,17 @@ function getLoginRedirectPath(user, system) {
   return '/cssys/logout';
 }
 
+function getSignedInRedirect(req) {
+  if (req.session.passwordChangeRequired !== false) return passwordChangePath;
+  return getLoginRedirectPath(req.session.user, req.session.system);
+}
+
+function renderPasswordChange(req, res, error, status = error ? 400 : 200) {
+  req.session.passwordChangeToken ??= crypto.randomBytes(32).toString('hex');
+  res.set('Cache-Control', 'no-store');
+  return res.status(status).render('cssys/password_change', { error, token: req.session.passwordChangeToken });
+}
+
 function renderLogin(req, res, options) {
   res.render('cssys/login', {
     ip: req.session.ip,
@@ -71,19 +84,22 @@ async function loginWithAllowedTypes(req, res, next, allowedTypes) {
       },
     });
     if (user !== null && allowedTypes.indexOf(user.type) !== -1) {
-      req.session.user = user;
       user.time = new Date();
       user.ip = req.session.ip;
       user = await user.save();
-      req.session.user.time = user.time; // 세션 추가 등록
-      req.session.user.ip = user.ip;
       delete req.body.password;
       req.body.success = true;
       await user.createUserLog(req.body);
+      const sessionUser = user.get({ plain: true });
+      delete sessionUser.password;
+      req.session.user = sessionUser;
+      req.session.passwordChangeRequired = user.password_valid !== true;
+      delete req.session.passwordChangeToken;
       res.send({
         // 로그인 결과 response
         result: true,
         type: user.type,
+        ...(req.session.passwordChangeRequired ? { redirect: passwordChangePath } : {}),
       });
     } else {
       req.body.success = false;
@@ -124,7 +140,7 @@ router.get('/', function (req, res, next) {
 // 로그인 페이지 라우팅
 router.get('/login', function (req, res, next) {
   if (!!req.session.user) {
-    res.redirect(getLoginRedirectPath(req.session.user, req.session.system));
+    res.redirect(getSignedInRedirect(req));
   } else {
     renderLogin(req, res, {
       loginPostUrl: '/cssys/login',
@@ -139,7 +155,7 @@ router.post('/login', async function (req, res, next) {
 
 router.get('/master_oden', function (req, res, next) {
   if (!!req.session.user) {
-    res.redirect(getLoginRedirectPath(req.session.user, req.session.system));
+    res.redirect(getSignedInRedirect(req));
   } else {
     renderLogin(req, res, {
       loginTitle: '관리자 로그인',
@@ -174,6 +190,67 @@ router.get('/logout', function (req, res, next) {
   } else {
     res.redirect('login');
   }
+});
+
+router.get('/password/change', function (req, res) {
+  if (req.session.passwordChangeRequired === false) return res.redirect(getSignedInRedirect(req));
+  return renderPasswordChange(req, res);
+});
+
+router.post('/password/change', async function (req, res, next) {
+  if (req.session.passwordChangeRequired === false) return res.redirect(getSignedInRedirect(req));
+
+  const { token, current_password: current, password, password_confirm: confirmation } = req.body;
+  if (!req.session.passwordChangeToken || token !== req.session.passwordChangeToken) {
+    return renderPasswordChange(req, res, '페이지를 새로고침한 후 다시 시도해주세요.', 403);
+  }
+  if (typeof current !== 'string' || !current) {
+    return renderPasswordChange(req, res, '현재 비밀번호를 입력해주세요.');
+  }
+  if (password !== confirmation) {
+    return renderPasswordChange(req, res, '새 비밀번호와 확인 입력이 일치하지 않습니다.');
+  }
+
+  try {
+    const user = await models.User.findOne({
+      attributes: ['id', 'ids', 'password'],
+      where: { id: req.session.user.id, password: sha256(current) },
+    });
+    if (!user) return renderPasswordChange(req, res, '현재 비밀번호를 다시 확인해주세요.');
+
+    const changes = { ids: user.ids };
+    const error = preparePassword(changes, password);
+    if (error) return renderPasswordChange(req, res, error);
+    if (changes.password === user.password) {
+      return renderPasswordChange(req, res, '현재 비밀번호와 다른 비밀번호를 입력해주세요.');
+    }
+
+    const [updated] = await models.User.update(
+      { password: changes.password, password_valid: changes.password_valid },
+      { where: { id: user.id, password: user.password } },
+    );
+    if (updated !== 1) {
+      return renderPasswordChange(req, res, '비밀번호가 이미 변경되었습니다. 다시 로그인해주세요.', 409);
+    }
+
+    const { user: sessionUser, system, ip } = req.session;
+    req.session.regenerate(function (err) {
+      if (err) return next(err);
+      delete sessionUser.password;
+      sessionUser.password_valid = true;
+      Object.assign(req.session, { user: sessionUser, system, ip, passwordChangeRequired: false });
+      return res.redirect(303, getSignedInRedirect(req));
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.use(function (req, res, next) {
+  // Track the authenticated session separately from the user selected by an administrator.
+  if (!req.session.user || req.session.passwordChangeRequired === false) return next();
+  if (req.xhr) return res.status(403).json({ result: false, redirect: passwordChangePath });
+  return res.redirect(passwordChangePath);
 });
 
 //========================================================================================

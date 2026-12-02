@@ -22,6 +22,7 @@ describe('Guidance Prof Routes Integration', () => {
     profUser = await workModels.User.create({
       ids: 'gprof',
       password: sha256('test1234'),
+      password_valid: true,
       name: '생활지도교수',
       email: 'gprof@test.com',
       phone: '010-1111-1111',
@@ -37,6 +38,7 @@ describe('Guidance Prof Routes Integration', () => {
     studentUser = await workModels.User.create({
       ids: 'gstudent',
       password: sha256('test1234'),
+      password_valid: true,
       name: '생활지도학생',
       email: 'gstudent@test.com',
       phone: '010-2222-2222',
@@ -61,6 +63,7 @@ describe('Guidance Prof Routes Integration', () => {
       success: 1,
       ids: 'gprof',
       password: sha256('test1234'),
+      password_valid: true,
       time: new Date(),
       ip: '127.0.0.1',
     });
@@ -98,6 +101,7 @@ describe('Guidance Prof Routes Integration', () => {
       await workModels.User.create({
         ids: 'gadmin_guard',
         password: sha256('test1234'),
+        password_valid: true,
         name: '관리자',
         email: 'gadmin@test.com',
         phone: '010-0000-0000',
@@ -247,6 +251,7 @@ describe('Guidance Prof Routes Integration', () => {
       const otherProfUser = await workModels.User.create({
         ids: 'gprof_other_app',
         password: sha256('test1234'),
+        password_valid: true,
         name: '다른교수',
         email: 'other@test.com',
         phone: '010-9999-9999',
@@ -260,6 +265,7 @@ describe('Guidance Prof Routes Integration', () => {
       const otherStudentUser = await workModels.User.create({
         ids: 'gstudent_other_app',
         password: sha256('test1234'),
+        password_valid: true,
         name: '다른학생',
         email: 'other_stu@test.com',
         phone: '010-8888-8888',
@@ -301,6 +307,7 @@ describe('Guidance Prof Routes Integration', () => {
       const otherProfUser2 = await workModels.User.create({
         ids: 'gprof_other_detail',
         password: sha256('test1234'),
+        password_valid: true,
         name: '다른교수2',
         email: 'other2@test.com',
         phone: '010-7777-7777',
@@ -314,6 +321,7 @@ describe('Guidance Prof Routes Integration', () => {
       const otherStudentUser2 = await workModels.User.create({
         ids: 'gstudent_other_det',
         password: sha256('test1234'),
+        password_valid: true,
         name: '다른학생2',
         email: 'other_stu2@test.com',
         phone: '010-6666-6666',
@@ -369,6 +377,7 @@ describe('Guidance Prof Routes Integration', () => {
       const otherProfUser3 = await workModels.User.create({
         ids: 'gprof_other_upd',
         password: sha256('test1234'),
+        password_valid: true,
         name: '다른교수3',
         email: 'other3@test.com',
         phone: '010-5555-5555',
@@ -382,6 +391,7 @@ describe('Guidance Prof Routes Integration', () => {
       const otherStudentUser3 = await workModels.User.create({
         ids: 'gstudent_other_upd',
         password: sha256('test1234'),
+        password_valid: true,
         name: '다른학생3',
         email: 'other_stu3@test.com',
         phone: '010-4444-4444',
@@ -596,6 +606,7 @@ describe('Guidance Prof Routes Integration', () => {
       const acptStudentUser = await workModels.User.create({
         ids: 'gstudent_acpt',
         password: sha256('test1234'),
+        password_valid: true,
         name: '수락학생',
         email: 'acpt@test.com',
         phone: '010-1234-5678',
@@ -650,6 +661,7 @@ describe('Guidance Prof Routes Integration', () => {
       const rejectStudentUser = await workModels.User.create({
         ids: 'gstudent_reject',
         password: sha256('test1234'),
+        password_valid: true,
         name: '거절학생',
         email: 'reject@test.com',
         phone: '010-3456-7890',
@@ -726,6 +738,7 @@ describe('Guidance Prof Routes Integration', () => {
       const connStudentUser = await workModels.User.create({
         ids: 'gstudent_conn',
         password: sha256('test1234'),
+        password_valid: true,
         name: '배정학생',
         email: 'conn@test.com',
         phone: '010-5678-1234',
@@ -778,6 +791,7 @@ describe('Guidance Prof Routes Integration', () => {
       const applyStudentUser = await workModels.User.create({
         ids: 'gstudent_apply',
         password: sha256('test1234'),
+        password_valid: true,
         name: '신청학생',
         email: 'apply@test.com',
         phone: '010-9876-5432',

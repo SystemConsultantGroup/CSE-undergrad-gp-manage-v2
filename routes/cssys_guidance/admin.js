@@ -384,7 +384,7 @@ router.post('/prof_register', function (req, res, next) {
       },
     }).then(function (user) {
       if (user !== null) {
-        const passwordError = preparePassword(req.body, req.body.password, user);
+        const passwordError = preparePassword(req.body, req.body.password, user, { requireChange: true });
         if (passwordError) return res.send({ result: false, text: passwordError });
         req.body.time = new Date();
         req.body.ip = req.ip;
@@ -498,7 +498,7 @@ router.post('/prof_excel_register', upload.single('file'), async function (req, 
               include: [models.Prof],
             });
             const password = data[1] == null ? undefined : String(data[1]);
-            const passwordError = preparePassword(userTmp, password, user);
+            const passwordError = preparePassword(userTmp, password, user, { requireChange: true });
             if (passwordError) {
               text += '[ ' + data[0] + ' ] ' + passwordError + '\n';
               continue;
@@ -989,7 +989,7 @@ router.post('/student_register', function (req, res, next) {
     }).then(function (user) {
       if (user !== null) {
         req.body.ids = user.ids; // 보안상 추가
-        const passwordError = preparePassword(req.body, req.body.password, user);
+        const passwordError = preparePassword(req.body, req.body.password, user, { requireChange: true });
         if (passwordError) return res.send({ result: false, text: passwordError });
         user.update(req.body).then(async function (user) {
           await models.Student.update(
@@ -1202,7 +1202,7 @@ router.post('/student_excel_register', upload.single('file'), async function (re
               include: [models_w.Student],
             });
             const password = data[1] == null ? undefined : String(data[1]);
-            const passwordError = preparePassword(userTmp, password, user);
+            const passwordError = preparePassword(userTmp, password, user, { requireChange: true });
             if (passwordError) {
               text += '[ ' + data[0] + ' ] ' + passwordError + '\n';
               continue;

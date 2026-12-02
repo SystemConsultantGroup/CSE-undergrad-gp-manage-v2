@@ -27,6 +27,7 @@ describe('CSSYS Schedule Admin Routes Integration', () => {
     adminUser = await cssysModels.User.create({
       ids: 'sched_admin',
       password: sha256('admin1234'),
+      password_valid: true,
       name: '관리자',
       email: 'admin@test.com',
       phone: '010-0000-0000',
@@ -59,6 +60,7 @@ describe('CSSYS Schedule Admin Routes Integration', () => {
       await scheduleModels.User.create({
         ids: 'sched_guard_user',
         password: sha256('test1234'),
+        password_valid: true,
         name: '일정유저',
         email: 'guard@test.com',
         phone: '010-1111-1111',
@@ -164,6 +166,7 @@ describe('CSSYS Schedule Admin Routes Integration', () => {
       schedUser = await scheduleModels.User.create({
         ids: 'sched_get_user',
         password: sha256('test1234'),
+        password_valid: true,
         name: '조회대상유저',
         email: 'getuser@test.com',
         phone: '010-2222-2222',

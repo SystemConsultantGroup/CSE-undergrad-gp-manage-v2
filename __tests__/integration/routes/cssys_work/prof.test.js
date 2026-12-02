@@ -73,6 +73,7 @@ describe('Prof Routes Integration', () => {
       await workModels.User.create({
         ids: 'admin_guard_test',
         password: sha256('test1234'),
+        password_valid: true,
         name: '관리자',
         email: 'admin_guard@test.com',
         phone: '010-0000-0000',

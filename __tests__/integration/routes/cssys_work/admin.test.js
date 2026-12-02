@@ -27,6 +27,7 @@ describe('Admin Routes Integration', () => {
     adminUser = await workModels.User.create({
       ids: 'admin',
       password: sha256('admin1234'),
+      password_valid: true,
       name: '관리자',
       email: 'admin@test.com',
       phone: '010-0000-0000',

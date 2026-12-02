@@ -12,6 +12,11 @@ module.exports = function (sequelize, DataTypes) {
         allowNull: false,
         comment: 'sha256 hash 사용, 생성시 http://www.xorbin.com/tools/sha256-hash-calculator 싸이트 참조',
       },
+      password_valid: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: false,
+      },
       name: {
         type: DataTypes.STRING,
       },
