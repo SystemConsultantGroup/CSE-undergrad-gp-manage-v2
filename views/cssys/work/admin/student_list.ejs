@@ -137,7 +137,7 @@
                     <select class="form-control _filter">
                       <option value="">(미선택)</option>
                       <% systems.forEach(function(system) { %>
-                        <option value="<%= system.phase %>"><%= system.phase %></option>
+                        <option value="<%= workPhaseLabel(system.phase) %>"><%= workPhaseLabel(system.phase) %></option>
                       <% }); %>
                     </select>
                   </th>
@@ -234,7 +234,7 @@
   	        }, {
   	            "mData": "Student.System",
   	            "mRender": function(data, type, full) {
-  	            	if(data) return data.phase;
+                if(data) return data.phaseLabel;
   	            	return "(미지정)";
   	            }
   	        }, {

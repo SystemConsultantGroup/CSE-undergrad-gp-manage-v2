@@ -47,11 +47,12 @@ describe('Admin Routes Integration', () => {
     expect(loginRes.body.result).toBe(true);
     expect(loginRes.body.type).toBe(0);
 
-    // 시스템 21개 생성 (GET /system 라우트가 id 3-12, 14-21 필터링함)
+    // ID 20 is operator-managed; the other IDs still exercise the legacy assignment policy.
     const now = new Date();
     const start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const end = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
     for (let i = 1; i <= 21; i++) {
+      if (i === 20) continue;
       await workModels.System.findOrCreate({
         where: { id: i },
         defaults: { phase: `Phase ${i}`, start, end, reupload: 0 },
@@ -801,11 +802,12 @@ describe('Admin Routes Integration', () => {
         isgroup: 0,
         result: 0,
         isdisplay: 0,
-        SystemId: 2,
+        SystemId: 21,
       });
 
       expect(res.status).toBe(200);
       expect(res.body.result).toBe(true);
+      expect((await user.Student.reload()).SystemId).toBe(21);
 
       const updated = await workModels.User.findByPk(user.id);
       expect(updated.name).toBe('수정된학생');
@@ -914,10 +916,10 @@ describe('Admin Routes Integration', () => {
   });
 
   // ---------------------------------------------------------------------------
-  // 56. GET /system - 시스템 설정 렌더링 (needs 20 systems: IDs 3-12, 14-21)
+  // 56. GET /system - 시스템 설정 렌더링 (IDs 3-12, 14-19)
   // ---------------------------------------------------------------------------
   describe('GET /system', () => {
-    test('시스템 설정 페이지 렌더링 (IDs 3-12, 14-21 필터 및 splice)', async () => {
+    test('ID 20이 없어도 시스템 설정 페이지 렌더링', async () => {
       const res = await agent.get('/cssys/work/admin/system');
       expect(res.status).toBe(200);
       expect(res.type).toBe('text/html');

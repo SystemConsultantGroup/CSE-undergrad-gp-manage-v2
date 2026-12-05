@@ -48,7 +48,7 @@ router.get('/main', async function (req, res, next) {
         ['ids', 'ASC'],
       ],
     });
-    var systems = await models.System.findAll();
+    var systems = await models.System.findAll({ order: [['id', 'ASC']] });
     systems.forEach(function (system) {
       system.start_ = moment(system.start).format('YYYY-MM-DD');
       system.end_ = moment(system.end).add(1, 'day').format('YYYY-MM-DD');
@@ -613,7 +613,10 @@ router.get('/student/:id', async function (req, res, next) {
         if (user.Student[index]) {
           if (index != 'StudentInfo')
             user.Student[index].link =
-              '/cssys/work/ajax/file/download/' + index + '/' + path.basename(user.Student[index].path);
+              '/cssys/work/ajax/file/download/' +
+              index +
+              '/' +
+              encodeURIComponent(path.basename(user.Student[index].path));
           user.Student[index].time_ = moment(user.Student[index].time).format('YYYY년 M월 D일');
         }
       });
@@ -825,7 +828,10 @@ router.get('/examine/:id', async function (req, res, next) {
             if (user.Student[index]) {
               if (index != 'StudentInfo')
                 user.Student[index].link =
-                  '/cssys/work/ajax/file/download/' + index + '/' + path.basename(user.Student[index].path);
+                  '/cssys/work/ajax/file/download/' +
+                  index +
+                  '/' +
+                  encodeURIComponent(path.basename(user.Student[index].path));
               user.Student[index].time_ = moment(user.Student[index].time).format('YYYY년 M월 D일');
             }
           });

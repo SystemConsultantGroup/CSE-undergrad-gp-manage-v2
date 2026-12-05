@@ -66,7 +66,7 @@
               <div class="form-group-separator" style="border: 0px solid black !important"></div>
                 <% } %>
               <div class="form-group">
-                <label class="col-sm-3 control-label"><%= system.phase %></label>
+                <label class="col-sm-3 control-label"><%= workPhaseLabel(system.phase) %></label>
                 <div class="col-sm-7">
                   <div class="input-group">
                     <input type="text" class="form-control daterange" name="<%= system.id %>" data-start-date="<%= system.start %>" data-end-date="<%= system.end %>" value="<%= system.start %> - <%= system.end %>"/>
@@ -85,7 +85,7 @@
               <% }); %>
               <div class="form-group">
                 <div class="col-sm-10">
-                  <h5 class="text-muted">※ 모든 일정 마지막날 23시 59분에 자동 처리 됩니다. 시스템 락은 2월 28일, 8월 31일에 자동 해제 됩니다.</h5>
+                  <h5 class="text-muted">※ 자료 재업로드를 제외한 자동 처리 일정은 마지막 날 23시 59분에 처리됩니다. 시스템 락은 2월 28일, 8월 31일에 자동 해제 됩니다.</h5>
                 </div>
                 <div class="col-sm-2">
                   <button type="submit" class="btn btn-success" style="float:right;">수정하기</button>

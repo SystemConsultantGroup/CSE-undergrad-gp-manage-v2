@@ -89,7 +89,7 @@
                     <i class="el-pencil"></i>
                   </div>
                   <div class="xe-label">
-                    <span>신청서 제출 단계 학생</span>
+                    <span>지도교수신청서 제출 단계 학생</span>
                     <strong class="num">0</strong>명
                   </div>
                 </div>
@@ -115,7 +115,7 @@
                     <i class="fa-files-o"></i>
                   </div>
                   <div class="xe-label">
-                    <span>서약서 및 제안서 제출 단계 학생</span>
+                    <span>서약서 및 제안서/연구논문작품신청서 제출 단계 학생</span>
                     <strong class="num">0</strong>명
                   </div>
                 </div>
@@ -251,7 +251,7 @@
   <% systems.forEach(function(system) { %>
   <% if (system.id!=1 && system.id!=13 && system.id!=7 && system.id!=8) { %>
   						{
-  							title: "<%= system.phase %>",
+                title: "<%= workPhaseLabel(system.phase) %>",
   							start: "<%= system.start_ %>",
   							end: "<%= system.end_ %>"
   						},

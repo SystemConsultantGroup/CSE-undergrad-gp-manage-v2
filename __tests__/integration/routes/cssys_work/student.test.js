@@ -471,7 +471,7 @@ describe('Student Routes Integration', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.result).toBe(false);
-      expect(res.body.text).toContain('서약서 및 제안서 제출 기간이 아니거나');
+      expect(res.body.text).toContain('서약서 및 제안서/연구논문작품신청서 제출 기간이 아니거나');
     });
   });
 
@@ -517,7 +517,7 @@ describe('Student Routes Integration', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.result).toBe(false);
-      expect(res.body.text).toContain('신청서 제출 기간이 아니거나');
+      expect(res.body.text).toContain('중간보고서 제출 기간이 아니거나');
     });
   });
 
