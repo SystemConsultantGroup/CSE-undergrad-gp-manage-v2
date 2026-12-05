@@ -99,6 +99,13 @@ pnpm run watch:css
 pnpm start
 ```
 
+### CSSYS Work 자료 복구 운영
+
+- 서버 시작 시 기존 Sequelize `sync()`가 `cssys_work_recovery_log` 테이블을 준비할 수 있는지 확인합니다. 기존 테이블은 변경하지 않습니다.
+- 운영자가 `cssys_work_system`의 ID 20 (`자료 재업로드`, `reupload: NULL`)을 직접 관리합니다. 행이 없으면 학생 기능은 비활성화됩니다. 대상 기준은 `DB_TIMEZONE`으로 해석한 ID 20의 `createdAt` 연도 1월 1일입니다. 일정만 변경하거나 종료한 뒤에도 현황을 조회하려면 행과 `createdAt`을 유지합니다.
+- 활성화 전 테스트 버킷에서 `HeadObject`, 버킷 조회, `If-None-Match: *` 조건부 `PutObject` 및 사용자 메타데이터 보존을 확인합니다. AWS S3에서 없는 키의 404 응답에는 버킷의 `s3:ListBucket` 권한이 필요합니다. 동시 업로드에서 한 건만 성공하는지 확인한 뒤 엽니다.
+- S3에는 복구됐으나 DB 로그 기록에 실패하면 서버 로그에 파일 ID와 복구 ID가 남습니다. 관리자 화면은 Object 메타데이터와 수정 시각으로 복구를 표시합니다. 해당 오류가 발생하면 운영 로그와 Object 메타데이터를 대조합니다.
+
 ## 스크립트
 
 | 명령어                   | 설명                          |

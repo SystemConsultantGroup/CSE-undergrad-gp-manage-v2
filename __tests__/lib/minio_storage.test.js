@@ -1,5 +1,6 @@
 describe('lib/minio_storage', () => {
   let makeObjectKey;
+  let normalizeUploadedFileName;
   let resolveMinioEndpoint;
 
   beforeAll(() => {
@@ -22,6 +23,7 @@ describe('lib/minio_storage', () => {
     }));
     const storage = require('../../lib/minio_storage');
     makeObjectKey = storage.makeObjectKey;
+    normalizeUploadedFileName = storage.normalizeUploadedFileName;
     resolveMinioEndpoint = storage.resolveMinioEndpoint;
   });
 
@@ -62,6 +64,20 @@ describe('lib/minio_storage', () => {
         useSSL: true,
       });
     });
+  });
+
+  test.each(['서약서.pdf', 'A 123_한글 #100% (최종) & 🎓.pdf', 'café & final.pdf'])(
+    'normalizes multipart UTF-8 without changing already decoded %s',
+    (name) => {
+      const latin1 = Buffer.from(name, 'utf8').toString('latin1');
+      expect(normalizeUploadedFileName(latin1)).toBe(name);
+      expect(normalizeUploadedFileName(name)).toBe(name);
+      expect(makeObjectKey(['work'], latin1).endsWith('-' + name)).toBe(true);
+    },
+  );
+
+  test('keeps genuine Latin-1 when UTF-8 decoding would be lossy', () => {
+    expect(normalizeUploadedFileName('élève.pdf')).toBe('élève.pdf');
   });
 
   test('makeObjectKey creates path with upload root', () => {

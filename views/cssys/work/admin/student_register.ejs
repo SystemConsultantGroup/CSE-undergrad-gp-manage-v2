@@ -210,7 +210,7 @@
                 <div class="col-sm-4">
                   <select class="form-control" name="SystemId">
                     <% systems.forEach(function(system) { %>
-                      <option value="<%= system.id %>"><%= system.phase %></option>
+                      <option value="<%= system.id %>"><%= workPhaseLabel(system.phase) %></option>
                     <% }); %>
                   </select>
                 </div>
@@ -252,8 +252,8 @@
                 <div class="col-sm-8">
                   <h5 class="text-muted" id="deleteComment">
                     ※ 시스템 락은 현재 단계를 진행 할 수 없고, 다음학기 자동으로 해제되어 시작되는 설정 입니다.<br>
-                    ex) 교수 배정 단계 (6학기) 종료 후 서약서 및 제안서 업로드 단계로 설정된 (6학기) 때<br>
-                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;또는 서약서 및 제안서 업로드 (7학기) 종료 후 중간보고서 단계로 설정된 (7학기) 때
+                    ex) 교수 배정 단계 (6학기) 종료 후 서약서 및 제안서/연구논문작품신청서 업로드 단계로 설정된 (6학기) 때<br>
+                    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;또는 서약서 및 제안서/연구논문작품신청서 업로드 (7학기) 종료 후 중간보고서 단계로 설정된 (7학기) 때
                   </h5>
                 </div>
                 <div class="col-sm-4">

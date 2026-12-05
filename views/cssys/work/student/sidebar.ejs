@@ -27,6 +27,11 @@
     <li class="<%= page=='system' ? 'active' : '' %>">
       <a href="/cssys/work/student/system"><i class="fa fa-mortar-board"></i><span class="title">연구논문/작품 진행</span></a>
     </li>
+    <% if (typeof showWorkRecovery !== 'undefined' && showWorkRecovery) { %>
+    <li class="<%= page=='recovery' ? 'active' : '' %>">
+      <a href="/cssys/work/student/recovery"><i class="fa fa-upload"></i><span class="title">자료 재업로드</span></a>
+    </li>
+    <% } %>
     <li class="<%= page=='qna' ? 'active' : '' %>">
       <a href="/cssys/work/student/qna"><i class="fa fa-envelope"></i><span class="title">질문 및 답변</span></a>
     </li>

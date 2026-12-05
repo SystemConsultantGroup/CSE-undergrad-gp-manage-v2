@@ -7,6 +7,7 @@ var fs = require('fs');
 const preparePassword = require('../../lib/password-policy');
 var moment = require('moment');
 var storage = require('../../lib/minio_storage');
+const recovery = require('../../lib/work-recovery');
 var { Op } = require('sequelize');
 var multer = require('multer');
 var upload = multer({
@@ -52,6 +53,85 @@ router.all('*', function (req, res, next) {
 // 페이지 리다이렉션 예외 처리
 router.get('/', function (req, res, next) {
   res.redirect('/cssys/work/student/main');
+});
+
+router.get('/recovery', async function (req, res, next) {
+  try {
+    const period = await models.System.findByPk(recovery.scheduleId);
+    if (!recovery.isOpen(period)) return next();
+    const rows = await recovery.targets(period, req.session.user.id);
+    if (!rows.length) return next();
+    await recovery.inspect(rows);
+    if (req.timedout) return;
+    if (!recovery.isOpen(period)) return next();
+    res.locals.showWorkRecovery = true;
+    res.set('Cache-Control', 'no-store').render('cssys/work/student/recovery', { files: rows[0].files });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/recovery/:section/:fileId', async function (req, res) {
+  const sendError = (status, text) => res.status(status).send({ result: false, text });
+  const { section, fileId } = req.params;
+  if (!req.xhr) return sendError(403, '허용되지 않은 요청입니다.');
+  if (!Object.hasOwn(recovery.sections, section) || !/^[1-9]\d*$/.test(fileId) || fileId === '1') {
+    return sendError(404, '복구 대상 파일이 아닙니다.');
+  }
+
+  const userId = req.session.user.id;
+  try {
+    const period = await models.System.findByPk(recovery.scheduleId);
+    if (!recovery.isOpen(period)) return sendError(404, '자료 재업로드 기간이 아닙니다.');
+    const submittedFile = async (schedule) => {
+      const [row] = await recovery.targets(schedule, userId, section);
+      const fileRow = row?.files[0];
+      return String(fileRow?.file.id) === fileId ? fileRow : null;
+    };
+    if (!(await submittedFile(period))) return sendError(404, '복구 대상 파일이 아닙니다.');
+    await new Promise((resolve, reject) => {
+      upload.single('upload')(req, res, (err) => (err ? reject(err) : resolve()));
+    });
+    if (req.timedout) return;
+    const currentPeriod = await models.System.findByPk(recovery.scheduleId);
+    if (!recovery.isOpen(currentPeriod)) return sendError(404, '자료 재업로드 기간이 아닙니다.');
+    const row = await submittedFile(currentPeriod);
+    if (req.timedout) return;
+    if (!row) return sendError(404, '복구 대상 파일이 아닙니다.');
+    const result = await recovery.restore(row, req.file, userId, req.session.ip || req.ip, async () => {
+      const latest = await models.System.findByPk(recovery.scheduleId);
+      return !req.timedout && recovery.isOpen(latest) && +latest.createdAt === +currentPeriod.createdAt;
+    });
+    if (req.timedout) return;
+    if (result.status !== 200) return sendError(result.status, result.text);
+    res.send({ result: true });
+  } catch (err) {
+    if (req.timedout) return;
+    if (err instanceof multer.MulterError)
+      return sendError(400, '파일을 업로드할 수 없습니다. 파일은 최대 100 MB입니다.');
+    if (err.code === 'PreconditionFailed' || err.code === 'ConditionalRequestConflict') {
+      return sendError(409, '파일 상태가 변경되었습니다. 새로고침 후 확인해 주세요.');
+    }
+    console.error('Work recovery failed:', err.code || err.name);
+    sendError(503, '스토리지에서 파일을 확인하거나 복구하지 못했습니다.');
+  } finally {
+    if (req.file) await storage.discardTempFile(req.file.path);
+  }
+});
+
+router.get('*', async function (req, res, next) {
+  if (!req.xhr) {
+    try {
+      const period = await models.System.findByPk(recovery.scheduleId);
+      if (recovery.isOpen(period)) {
+        res.locals.showWorkRecovery = (await recovery.targets(period, req.session.user.id)).length > 0;
+      }
+    } catch (err) {
+      // Recovery must not block existing student pages.
+      console.error('Work recovery menu lookup failed:', err.name);
+    }
+  }
+  next();
 });
 
 router.get('/main', async function (req, res, next) {
@@ -104,7 +184,10 @@ router.get('/main', async function (req, res, next) {
       ],
     });
     if (user && user.Student && user.Student.System) {
-      var systems = await models.System.findAll();
+      var systems = await models.System.findAll({
+        where: { id: { [Op.ne]: recovery.scheduleId } },
+        order: [['id', 'ASC']],
+      });
       systems.forEach(function (system) {
         system.start_ = moment(system.start).format('YYYY-MM-DD');
         system.end_ = moment(system.end).format('YYYY-MM-DD');
@@ -121,7 +204,7 @@ router.get('/main', async function (req, res, next) {
               '/cssys/work/ajax/file/download/' +
               index +
               '/' +
-              user.Student[index].path.split('\\').reverse()[0].split('/').reverse()[0];
+              encodeURIComponent(user.Student[index].path.split(/[\\/]/).pop());
         },
       );
       if (user.Student.StudentInfo)
@@ -159,6 +242,7 @@ router.get('/main', async function (req, res, next) {
 async function check_system() {
   // 현재 시각
   const work_system = await models.System.findAll({
+    where: { id: { [Op.ne]: recovery.scheduleId } },
     attributes: ['id', 'phase', 'start', 'end', 'reupload'],
   });
   let current_system = {};
@@ -251,7 +335,7 @@ router.get('/system', async function (req, res, next) {
                 '/cssys/work/ajax/file/download/' +
                 index +
                 '/' +
-                user.Student[index].path.split('\\').reverse()[0].split('/').reverse()[0];
+                encodeURIComponent(user.Student[index].path.split(/[\\/]/).pop());
           }
           user.Student.System.dataValues.start = moment(current_system[reupload_id].start).format('YYYY-MM-DD');
           user.Student.System.dataValues.end = moment(current_system[reupload_id].end).format('YYYY-MM-DD');
@@ -274,7 +358,7 @@ router.get('/system', async function (req, res, next) {
                   '/cssys/work/ajax/file/download/' +
                   index +
                   '/' +
-                  user.Student[index].path.split('\\').reverse()[0].split('/').reverse()[0];
+                  encodeURIComponent(user.Student[index].path.split(/[\\/]/).pop());
             },
           );
           user.Student.System.dataValues.start = moment(user.Student.System.start).format('YYYY-MM-DD');
@@ -693,7 +777,10 @@ router.post(
                   await user.Student.setProposal(studentfile2);
                 }
               } catch (err) {
-                result = { result: false, text: toErrorText(err, '제안서 업로드 중 오류가 발생했습니다.') };
+                result = {
+                  result: false,
+                  text: toErrorText(err, '제안서/연구논문작품신청서 업로드 중 오류가 발생했습니다.'),
+                };
               }
             }
           }
@@ -718,7 +805,7 @@ router.post(
         } else {
           res.send({
             result: false,
-            text: '서약서 및 제안서 제출 기간이 아니거나, 서약서 및 제안서 제출 단계가 아닙니다.',
+            text: '서약서 및 제안서/연구논문작품신청서 제출 기간이 아니거나, 제출 단계가 아닙니다.',
           });
         }
       } else next();
@@ -790,7 +877,7 @@ router.post(
           } catch (err) {}
           res.send({
             result: false,
-            text: '신청서 제출 기간이 아니거나, 신청서 제출 단계가 아닙니다.',
+            text: '중간보고서 제출 기간이 아니거나, 제출 단계가 아닙니다.',
           });
         }
       } else next();
