@@ -13,7 +13,7 @@ const logger = require('morgan');
 const cookieParser = require('cookie-parser');
 const bodyParser = require('body-parser');
 const compression = require('compression');
-const timeout = require('connect-timeout');
+const { requestTimeout } = require('./lib/work-recovery-request');
 const session = require('express-session');
 const moment = require('moment-timezone');
 
@@ -53,7 +53,7 @@ app.locals.formatDate = function (date, format, offset) {
 };
 
 // express 환경 셋업
-app.use(timeout('30s'));
+app.use(requestTimeout);
 // morgan log 설정
 app.enable('trust proxy');
 logger.token('User', (req, res) => {

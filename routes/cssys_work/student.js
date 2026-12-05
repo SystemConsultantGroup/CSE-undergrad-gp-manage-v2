@@ -8,6 +8,7 @@ const preparePassword = require('../../lib/password-policy');
 var moment = require('moment');
 var storage = require('../../lib/minio_storage');
 const recovery = require('../../lib/work-recovery');
+const recoveryRequest = require('../../lib/work-recovery-request');
 var { Op } = require('sequelize');
 var multer = require('multer');
 var upload = multer({
@@ -72,7 +73,9 @@ router.get('/recovery', async function (req, res, next) {
 });
 
 router.post('/recovery/:section/:fileId', async function (req, res) {
-  const sendError = (status, text) => res.status(status).send({ result: false, text });
+  const sendError = (status, text) => {
+    if (!res.headersSent) res.status(status).send({ result: false, text });
+  };
   const { section, fileId } = req.params;
   if (!req.xhr) return sendError(403, '허용되지 않은 요청입니다.');
   if (!Object.hasOwn(recovery.sections, section) || !/^[1-9]\d*$/.test(fileId) || fileId === '1') {
@@ -90,7 +93,7 @@ router.post('/recovery/:section/:fileId', async function (req, res) {
     };
     if (!(await submittedFile(period))) return sendError(404, '복구 대상 파일이 아닙니다.');
     await new Promise((resolve, reject) => {
-      upload.single('upload')(req, res, (err) => (err ? reject(err) : resolve()));
+      recoveryRequest.upload(req, res, (err) => (err ? reject(err) : resolve()));
     });
     if (req.timedout) return;
     const currentPeriod = await models.System.findByPk(recovery.scheduleId);
@@ -98,15 +101,25 @@ router.post('/recovery/:section/:fileId', async function (req, res) {
     const row = await submittedFile(currentPeriod);
     if (req.timedout) return;
     if (!row) return sendError(404, '복구 대상 파일이 아닙니다.');
-    const result = await recovery.restore(row, req.file, userId, req.session.ip || req.ip, async () => {
-      const latest = await models.System.findByPk(recovery.scheduleId);
-      return !req.timedout && recovery.isOpen(latest) && +latest.createdAt === +currentPeriod.createdAt;
-    });
+    const result = await recovery.restore(
+      row,
+      req.file,
+      userId,
+      req.session.ip || req.ip,
+      async () => {
+        const latest = await models.System.findByPk(recovery.scheduleId);
+        const allowed =
+          !req.recoverySignal.aborted && recovery.isOpen(latest) && +latest.createdAt === +currentPeriod.createdAt;
+        req.recoveryWriting = allowed;
+        return allowed;
+      },
+      req.recoverySignal,
+    );
     if (req.timedout) return;
     if (result.status !== 200) return sendError(result.status, result.text);
     res.send({ result: true });
   } catch (err) {
-    if (req.timedout) return;
+    if (req.timedout || res.headersSent || req.recoverySignal.aborted) return;
     if (err instanceof multer.MulterError)
       return sendError(400, '파일을 업로드할 수 없습니다. 파일은 최대 100 MB입니다.');
     if (err.code === 'PreconditionFailed' || err.code === 'ConditionalRequestConflict') {

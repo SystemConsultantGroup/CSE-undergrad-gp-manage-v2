@@ -1,6 +1,6 @@
 <% const statusLabels = studentView
-  ? { existing: '복구 완료', recovered: '복구 완료', missing: '복구 필요', error: '조회 오류' }
-  : { existing: '기존 정상', recovered: '재업로드 완료', missing: '미복구', error: '조회 오류' }; %>
+  ? { existing: '복구 완료', recovered: '복구 완료', missing: '복구 필요', error: '조회 오류', mismatch: '크기 불일치' }
+  : { existing: '기존 정상', recovered: '재업로드 완료', missing: '미복구', error: '조회 오류', mismatch: '크기 불일치' }; %>
 <div class="table-responsive">
   <table class="table table-bordered table-striped">
     <thead>

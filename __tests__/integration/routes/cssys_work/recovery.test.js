@@ -213,6 +213,7 @@ test('동시 요청은 스토리지 조건부 쓰기에서 한 개만 성공하�
   expect(detail.text).toContain('기존 정상');
   expect(detail.text).toContain('미복구');
   expect(detail.text).toMatch(/재업로드 완료<\/td>\s*<td[^>]*>\s*\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/);
+  expect(await models.RecoveryLog.count({ where: { StudentFileId: file.id } })).toBe(1);
 });
 
 test('스토리지 권한 오류를 미복구로 처리하지 않고 쓰지 않는다', async () => {
@@ -240,7 +241,7 @@ test('관리자 일정 조회 및 수정은 ID 순서를 보존하고 기간 기
   expect(page.text.indexOf('name="12"')).toBeLessThan(page.text.indexOf('name="20"'));
   expect(page.text).not.toContain('scheduleStart(20)');
   const scheduleJob = jest.spyOn(require('node-schedule'), 'scheduleJob');
-  find.mockResolvedValueOnce([row]);
+  find.mockResolvedValueOnce([row, ...olderRows]);
   await admin.post('/cssys/work/admin/system').send({ 20: '2030-01-01 - 2030-02-01' }).expect(200);
   expect(update).toHaveBeenCalledWith({
     start: new Date('2029-12-31T15:00:00Z'),
@@ -257,6 +258,34 @@ test('관리자 일정 조회 및 수정은 ID 순서를 보존하고 기간 기
   const forbidden = await admin.post('/cssys/work/admin/student_register').send({ id: user.id, SystemId: 20 });
   expect(forbidden.body.result).toBe(false);
   expect((await student.reload()).SystemId).toBe(11);
+});
+
+test.each([9, 14, 15, 16, 17, 18, 19])('변경된 일정 %i만 갱신하고 이전 작업 및 로그 작업을 취소한다', async (id) => {
+  const system = await models.System.findByPk(id);
+  await system.update({ reupload: id > 13 ? 9 : null });
+  const jobs = [];
+  const scheduleJob = jest.spyOn(require('node-schedule'), 'scheduleJob').mockImplementation(() => {
+    const job = { cancel: jest.fn() };
+    jobs.push(job);
+    return job;
+  });
+  await admin
+    .post('/cssys/work/admin/system')
+    .send({ [id]: '2031-01-01 - 2031-02-01' })
+    .expect(200);
+  expect(scheduleJob).toHaveBeenCalledTimes(2);
+  await admin
+    .post('/cssys/work/admin/system')
+    .send({ [id]: '2031-01-01 - 2031-02-01' })
+    .expect(200);
+  expect(scheduleJob).toHaveBeenCalledTimes(2);
+  await admin
+    .post('/cssys/work/admin/system')
+    .send({ [id]: '2031-01-01 - 2031-03-01' })
+    .expect(200);
+  expect(scheduleJob).toHaveBeenCalledTimes(4);
+  expect(jobs[0].cancel).toHaveBeenCalledTimes(1);
+  expect(jobs[1].cancel).toHaveBeenCalledTimes(1);
 });
 
 test('대상 파일 집계에서 동일한 StudentFile ID를 중복 계산하지 않는다', async () => {
@@ -287,8 +316,45 @@ test('나머지 자료를 개별 복구한 뒤에도 학생은 완료 상태를 
   expect(overview.text).toMatch(/<td>1<\/td><td>7<\/td><td>1<\/td>\s*<td>6<\/td><td>0<\/td><td>0<\/td><td>1<\/td>/);
 });
 
-test('일반 SDK의 멀티파트 임계값보다 큰 자료도 기존 Object를 덮어쓰지 않는다', async () => {
-  const payload = Buffer.alloc(17 * 1024 ** 2, 66);
+test('관리자 페이지는 1500개 파일을 중복 Object 조회 없이 최대 16개씩 처리한다', async () => {
+  const recovery = require('../../../../lib/work-recovery');
+  const rows = Array.from({ length: 250 }, (_, i) => ({
+    user: { id: 10000 + i, ids: `large-${i}`, name: `학생 ${i}` },
+    files: Object.keys(recovery.sections)
+      .slice(0, 6)
+      .map((section, j) => ({
+        section,
+        label: recovery.sections[section],
+        file: {
+          id: 10000 + i * 6 + j,
+          name: 'old.pdf',
+          path: `large/${Math.floor((i * 6 + j) / 2)}`,
+          size: contents.length,
+          time: cutoff,
+        },
+      })),
+  }));
+  jest.spyOn(recovery, 'targets').mockResolvedValue(rows);
+  let active = 0,
+    max = 0;
+  const stat = jest.fn(async () => {
+    active++;
+    max = Math.max(max, active);
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    active--;
+    return { size: contents.length, metaData: {} };
+  });
+  jest.spyOn(storage, 'objectStats').mockReturnValue(stat);
+  const page = await admin.get(adminPath).expect(200);
+  expect(page.text).toContain('<td>250</td><td>1500</td><td>1500</td>');
+  expect(stat).toHaveBeenCalledTimes(750);
+  expect(max).toBeLessThanOrEqual(16);
+  await admin.get(adminPath).expect(200);
+  expect(stat).toHaveBeenCalledTimes(750);
+});
+
+test('100 MiB 제한에 가까운 자료도 복구하고 기존 Object를 덮어쓰지 않는다', async () => {
+  const payload = Buffer.alloc(99 * 1024 ** 2, 66);
   const target = await createStudentUser(models, student.ProfId, 10, { ids: 'recovery-large-file' });
   const file = await createStudentFile(models, target.user.id, { path: 'recovery/large', size: payload.length });
   await target.student.update({ midreportId: file.id });
@@ -301,6 +367,81 @@ test('일반 SDK의 멀티파트 임계값보다 큰 자료도 기존 Object를 
   head.mockRestore();
   expect((await client.statObject(bucket, file.path)).etag).toBe(before.etag);
 });
+
+test('Object 재유실·교체·크기 불일치에서도 과거 이력을 표시하고 정상 복구와 구분한다', async () => {
+  const file = submitted.oath;
+  const beforeStudent = (await student.reload()).toJSON();
+  const beforeFile = (await file.reload()).toJSON();
+  const log = await models.RecoveryLog.findOne({ where: { StudentFileId: file.id } });
+  await client.removeObject(bucket, file.path);
+  let detail = await admin.get(`${adminPath}/${user.id}`).expect(200);
+  expect(detail.text).toMatch(/미복구<\/td>\s*<td[^>]*>\s*\d{4}-\d\d-\d\d/);
+  expect((await log.reload()).recoveryId).toBe(log.recoveryId);
+  await client.putObject(bucket, file.path, contents);
+  detail = await admin.get(`${adminPath}/${user.id}`).expect(200);
+  expect(detail.text).toMatch(/기존 정상<\/td>\s*<td[^>]*>\s*\d{4}-\d\d-\d\d/);
+  await client.putObject(bucket, file.path, Buffer.from('partial'));
+  const before = await client.statObject(bucket, file.path);
+  detail = await admin.get(`${adminPath}/${user.id}`).expect(200);
+  expect(detail.text).toContain('크기 불일치');
+  const page = await owner.get(studentPath).expect(200);
+  expect(page.text).toContain('크기 불일치');
+  expect(page.text).not.toContain('class="recovery-upload"');
+  await submit(owner, 'oath', file.id).expect(409);
+  expect((await client.statObject(bucket, file.path)).etag).toBe(before.etag);
+  expect((await student.reload()).toJSON()).toEqual(beforeStudent);
+  expect((await file.reload()).toJSON()).toEqual(beforeFile);
+});
+
+test('스토리지 업로드 실패 시 임시 파일과 기존 레코드를 보존·정리한다', async () => {
+  const file = submitted.presentation;
+  await client.removeObject(bucket, file.path);
+  const beforeStudent = (await student.reload()).toJSON();
+  const beforeFile = (await file.reload()).toJSON();
+  const tempPaths = await uploadTempPaths();
+  jest.spyOn(storage, 'uploadTempFile').mockRejectedValue(Object.assign(new Error('denied'), { code: 'AccessDenied' }));
+  await submit(owner, 'presentation', file.id).expect(503);
+  expect(await uploadTempPaths()).toEqual(tempPaths);
+  expect((await student.reload()).toJSON()).toEqual(beforeStudent);
+  expect((await file.reload()).toJSON()).toEqual(beforeFile);
+});
+
+test.each([false, true])(
+  '재업로드 Timeout 시 PUT 시작 여부 %s에 맞게 반환하고 임시 파일을 정리한다',
+  async (writing) => {
+    const recoveryRequest = require('../../../../lib/work-recovery-request');
+    const receive = recoveryRequest.upload;
+    let activeRequest;
+    jest.spyOn(recoveryRequest, 'upload').mockImplementation((req, res, callback) => {
+      activeRequest = req;
+      receive(req, res, (err) => {
+        if (!writing) {
+          req.timedout = true;
+          req.emit('timeout');
+        }
+        callback(err);
+      });
+    });
+    const put = jest.spyOn(storage, 'uploadTempFile').mockImplementation(async (...args) => {
+      const signal = args[4];
+      const aborted = new Promise((_, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      );
+      activeRequest.timedout = true;
+      activeRequest.emit('timeout');
+      return aborted;
+    });
+    const tempPaths = await uploadTempPaths();
+    const result = await submit(owner, 'presentation', submitted.presentation.id).expect(writing ? 202 : 504);
+    expect(result.body).toMatchObject({ result: false, pending: writing });
+    for (let attempt = 0; attempt < 50; attempt++) {
+      if (JSON.stringify(await uploadTempPaths()) === JSON.stringify(tempPaths)) break;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    expect(await uploadTempPaths()).toEqual(tempPaths);
+    expect(put).toHaveBeenCalledTimes(writing ? 1 : 0);
+  },
+);
 
 test('일반 업로드와 Work 파일 다운로드에서 정상적인 혼합 파일명을 유지한다', async () => {
   const name = 'A 2_중간보고서 #100% (최종).pdf';

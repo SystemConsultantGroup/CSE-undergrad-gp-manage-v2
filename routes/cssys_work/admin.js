@@ -33,7 +33,7 @@ router.get('/', function (req, res, next) {
 async function recoveryStatus(userId) {
   const period = await models.System.findByPk(recovery.scheduleId);
   const rows = await recovery.targets(period, userId);
-  await recovery.inspect(rows);
+  await recovery.inspect(rows, { cached: userId === undefined });
   return rows;
 }
 
@@ -47,7 +47,7 @@ router.get('/recovery', async function (req, res, next) {
     if (req.timedout) return;
     const totals = recovery.counts(rows.flatMap(({ files }) => files));
     const students = rows.map(({ user, files }) => ({ user, ...recovery.counts(files) }));
-    const complete = students.filter(({ missing, error }) => !missing && !error).length;
+    const complete = students.filter(({ missing, error, mismatch }) => !missing && !error && !mismatch).length;
     res.set('Cache-Control', 'no-store').render('cssys/work/admin/recovery', { students, totals, complete });
   } catch (err) {
     next(err);
@@ -1911,19 +1911,22 @@ router.post('/system', async function (req, res, next) {
     }
     for (const system of systems) {
       if (system.id === recovery.scheduleId) continue;
-      if (req.body[system.id]) {
-        system.start = req.body[system.id].split(' - ')[0] + ' 00:00:00';
-        system.end = req.body[system.id].split(' - ')[1] + ' 23:59:59';
-      }
-      if (system.id > 1 && system.id < 13) {
-        if (systemSchedule[system.id]) systemSchedule[system.id].cancel();
-        systemSchedule[system.id] = schedule.scheduleJob(new Date(system.end), systemScheduleProc[system.id]);
-        console.log('sysid', system.id, 'sysend', system.end, 'curtime', new Date());
-      } else if (system.id == 15 || system.id == 17 || system.id == 19) {
-        systemSchedule[system.id] = schedule.scheduleJob(new Date(system.end), systemScheduleProc[system.reupload]);
-        console.log('sysid', system.id, 'sysend', system.end, 'curtime', new Date());
-      }
+      if (!req.body[system.id]) continue;
+      const previousEnd = +new Date(system.end);
+      system.start = req.body[system.id].split(' - ')[0] + ' 00:00:00';
+      system.end = req.body[system.id].split(' - ')[1] + ' 23:59:59';
+      if (!system.changed('start') && !system.changed('end')) continue;
       await system.save();
+      if (previousEnd === +new Date(system.end)) continue;
+      const proc = system.id > 13 ? systemScheduleProc[system.reupload] : systemScheduleProc[system.id];
+      if ((system.id > 1 && system.id < 13) || (system.id >= 14 && system.id <= 19)) {
+        if (systemSchedule[system.id]) systemSchedule[system.id].cancel();
+        if (testing[system.id]) testing[system.id].cancel();
+        systemSchedule[system.id] = schedule.scheduleJob(new Date(system.end), proc);
+        testing[system.id] = schedule.scheduleJob(new Date(system.end), function () {
+          models.ScheduleLog.upsert({ phase: system.phase, scheduletime: system.end });
+        });
+      }
     }
     res.send({
       result: true,

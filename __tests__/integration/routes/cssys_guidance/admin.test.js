@@ -741,6 +741,35 @@ describe('Guidance Admin Routes Integration', () => {
       expect(res.body.text).toContain('이미 존재하는');
     });
 
+    test.each([20, '20'])('SystemId %s 할당은 사용자와 학생을 수정하기 전에 차단한다', async (SystemId) => {
+      const user = await guidanceModels.User.findOne({ where: { ids: 'g_new_student_reg' } });
+      const beforeUser = user.toJSON();
+      const student = await workModels.Student.findOne({ where: { UserId: user.id } });
+      const beforeStudent = student.toJSON();
+      const res = await agent
+        .post('/cssys/guidance/admin/student_register')
+        .send({ id: user.id, SystemId, name: '차단' });
+      expect(res.body.result).toBe(false);
+      expect((await user.reload()).toJSON()).toEqual(beforeUser);
+      expect((await student.reload()).toJSON()).toEqual(beforeStudent);
+      const create = await agent.post('/cssys/guidance/admin/student_register').send({ ids: 'blocked-20', SystemId });
+      expect(create.body.result).toBe(false);
+      expect(await guidanceModels.User.count({ where: { ids: 'blocked-20' } })).toBe(0);
+    });
+
+    test.each([1, 13, 21])('기존 SystemId %i 할당 정책을 유지한다', async (SystemId) => {
+      await workModels.System.findOrCreate({
+        where: { id: SystemId },
+        defaults: { phase: `Phase ${SystemId}`, start: new Date(0), end: new Date(1000) },
+      });
+      const user = await guidanceModels.User.findOne({ where: { ids: 'g_new_student_reg' } });
+      const res = await agent
+        .post('/cssys/guidance/admin/student_register')
+        .send({ id: user.id, SystemId, password: '' });
+      expect(res.body.result).toBe(true);
+      expect((await workModels.Student.findOne({ where: { UserId: user.id } })).SystemId).toBe(SystemId);
+    });
+
     test('학생 정보 수정 성공', async () => {
       const user = await guidanceModels.User.findOne({ where: { ids: 'g_new_student_reg' } });
 
