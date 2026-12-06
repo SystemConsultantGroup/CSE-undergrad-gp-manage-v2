@@ -1,0 +1,38 @@
+<% const statusLabels = studentView
+  ? { existing: '복구 완료', recovered: '복구 완료', missing: '복구 필요', error: '조회 오류', mismatch: '크기 불일치' }
+  : { existing: '기존 정상', recovered: '재업로드 완료', missing: '미복구', error: '조회 오류', mismatch: '크기 불일치' }; %>
+<div class="table-responsive">
+  <table class="table table-bordered table-striped">
+    <thead>
+      <tr>
+        <th scope="col">자료 종류</th>
+        <th scope="col">기존 파일명</th>
+        <th scope="col">파일 크기</th>
+        <th scope="col">기존 제출 일시</th>
+        <th scope="col">상태</th>
+        <th scope="col"><%= studentView ? '재업로드' : '재업로드 일시' %></th>
+      </tr>
+    </thead>
+    <tbody>
+      <% files.forEach(function(row) { %>
+      <tr data-file-id="<%= row.file.id %>">
+        <th scope="row"><%= row.label %></th>
+        <td><%= row.name %></td>
+        <td><%= row.sizeText %></td>
+        <td><%= row.time %></td>
+        <td class="recovery-status" aria-live="polite"><%= statusLabels[row.status] %></td>
+        <td class="recovery-action">
+          <% if (studentView && row.status === 'missing') { %>
+          <form action="/cssys/work/student/recovery/<%= row.section %>/<%= row.file.id %>" method="post" enctype="multipart/form-data" class="recovery-upload">
+            <input type="file" name="upload" required aria-label="<%= row.label %> 파일 선택">
+            <button type="submit" class="btn btn-success btn-sm">업로드</button>
+          </form>
+          <% } else { %>
+          <%= (!studentView && row.recoveryTime) || '-' %>
+          <% } %>
+        </td>
+      </tr>
+      <% }); %>
+    </tbody>
+  </table>
+</div>

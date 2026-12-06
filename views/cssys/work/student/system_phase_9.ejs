@@ -32,9 +32,9 @@
           <div class="panel-heading">
             <div class="panel-title">
             <% if (reupload_id && (reupload_id == 15)) { %>
-              서약서 및 제안서 재업로드
+              서약서 및 제안서/연구논문작품신청서 재업로드
             <% } else { %>
-              서약서 및 제안서 제출
+              서약서 및 제안서/연구논문작품신청서 제출
             <% } %>
             </div>
 
@@ -52,7 +52,7 @@
               </div>
               <div class="form-group-separator"></div>
               <div class="form-group">
-                <label class="col-sm-2 control-label">소프트웨어융합대학 제안서 양식</label>
+                <label class="col-sm-2 control-label">소프트웨어융합대학 제안서/연구논문작품신청서 양식</label>
                 <div class="col-sm-10">
                   <a href="/cssys/assets/sample/소프트웨어대학_연구논문작품_제안서.hwp" class="btn btn-info" style="margin-bottom:0px;">다운로드</a>
                 </div>
@@ -110,14 +110,14 @@
               <% if (student.proposal) { %>
               <div class="form-group-separator"></div>
               <div class="form-group">
-                <label class="col-sm-2 control-label">제출된 제안서</label>
+                <label class="col-sm-2 control-label">제출된 제안서/연구논문작품신청서</label>
                 <div class="col-sm-10" id="proposal_file" style="padding-top:7px;">
                 </div>
               </div>
               <% } %>
               <div class="form-group-separator"></div>
               <div class="form-group">
-                <label class="col-sm-2 control-label">제안서 <%= student.proposal ? "재" : "" %>업로드</label>
+                <label class="col-sm-2 control-label">제안서/연구논문작품신청서 <%= student.proposal ? "재" : "" %>업로드</label>
                 <div class="col-sm-10">
                   <input type="file" class="form-control" name="proposal">
                 </div>

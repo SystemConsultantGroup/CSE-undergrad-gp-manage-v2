@@ -1,0 +1,20 @@
+<%- include('../../../partials/head') %>
+<div class="page-container">
+  <div class="sidebar-menu toggle-others fixed">
+    <%- include('./sidebar', { page: 'recovery' }) %>
+  </div>
+  <div class="main-content">
+    <%- include('../../../partials/navbar') %>
+    <div class="page-title"><div class="title-env"><h1 class="title">자료 재업로드 현황</h1></div></div>
+    <div class="panel panel-default">
+      <div class="panel-heading"><h3 class="panel-title"><%= user.ids %> <%= user.name %></h3></div>
+      <div class="panel-body">
+        <%- include('../recovery_files', { files, studentView: false }) %>
+        <a class="btn btn-info" href="/cssys/work/admin/recovery">목록</a>
+      </div>
+    </div>
+    <%- include('./role-footer') %>
+  </div>
+</div>
+<%- include('../../../partials/foot-scripts') %>
+<%- include('../../../partials/foot-end') %>

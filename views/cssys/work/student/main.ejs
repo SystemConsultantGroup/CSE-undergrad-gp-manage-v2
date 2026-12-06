@@ -95,11 +95,11 @@
     </div>
 
     <ul class="cbp_tmtimeline">
-      <%/* 신청서 제출 */%>
+      <%/* 지도교수신청서 제출 */%>
       <% if (system.id < 3) { %>
         <li>
           <time class="cbp_tmtime">
-            <span>신청서 제출 단계</span>
+            <span>지도교수신청서 제출 단계</span>
             <span>(일정 미확정)</span>
           </time>
           <div class="cbp_tmicon timeline-bg-red">
@@ -107,10 +107,10 @@
           </div>
           <div class="cbp_tmlabel">
             <h2>
-              <a href="#">신청서 제출은 6학기에 시작합니다.</a>
+              <a href="#">지도교수신청서 제출은 6학기에 시작합니다.</a>
             </h2>
             <blockquote>
-              <p>학생은 현재 [<%= system.phase %>] 단계 입니다.</p>
+              <p>학생은 현재 [<%= workPhaseLabel(system.phase) %>] 단계 입니다.</p>
               <p>6학기에 다시 확인해주시기 바랍니다.</p>
             </blockquote>
           </div>
@@ -119,7 +119,7 @@
         <% if (systems[1].isUnder) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span><%= systems[1].start_ %> ~ <%= systems[1].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -130,7 +130,7 @@
                 <a href="#">1차 희망교수 선택기간 이전입니다.</a>
               </h2>
               <blockquote>
-                <p>신청서 제출은 <%= systems[1].start__ %> 부터 가능합니다.</p>
+                <p>지도교수신청서 제출은 <%= systems[1].start__ %> 부터 가능합니다.</p>
                 <p>이후 다시 확인해주시기 바랍니다.</p>
               </blockquote>
             </div>
@@ -138,7 +138,7 @@
         <% } else if (systems[3].isUnder && systems[2].isOver) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span><%= systems[3].start_ %> ~ <%= systems[3].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -149,7 +149,7 @@
                 <a href="#">2차 희망교수 선택기간 이전입니다.</a>
               </h2>
               <blockquote>
-                <p>신청서 제출은 <%= systems[3].start__ %> 부터 가능합니다.</p>
+                <p>지도교수신청서 제출은 <%= systems[3].start__ %> 부터 가능합니다.</p>
                 <p>이후 다시 확인해주시기 바랍니다.</p>
               </blockquote>
             </div>
@@ -157,7 +157,7 @@
         <% } else if (systems[5].isUnder && systems[4].isOver) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span><%= systems[5].start_ %> ~ <%= systems[5].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -168,7 +168,7 @@
                 <a href="#">3차 희망교수 선택기간 이전입니다.</a>
               </h2>
               <blockquote>
-                <p>신청서 제출은 <%= systems[5].start__ %> 부터 가능합니다.</p>
+                <p>지도교수신청서 제출은 <%= systems[5].start__ %> 부터 가능합니다.</p>
                 <p>이후 다시 확인해주시기 바랍니다.</p>
               </blockquote>
             </div>
@@ -176,7 +176,7 @@
         <% } else if (systems[1].isNow) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span><%= systems[1].start_ %> ~ <%= systems[1].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -184,10 +184,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">신청서 제출기간 입니다.</a>
+                <a href="#">지도교수신청서 제출기간 입니다.</a>
               </h2>
               <blockquote>
-                <p>신청서 제출은 <%= systems[1].end__ %> 까지 가능합니다.</p>
+                <p>지도교수신청서 제출은 <%= systems[1].end__ %> 까지 가능합니다.</p>
                 <p>아래의 버튼을 통해 바로 진행할 수 있습니다.</p>
               </blockquote>
               <a href="system/application" class="btn btn-secondary">바로가기</a>
@@ -196,7 +196,7 @@
         <% } else if (systems[3].isNow) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span><%= systems[3].start_ %> ~ <%= systems[3].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -204,10 +204,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">신청서 제출기간 입니다.</a>
+                <a href="#">지도교수신청서 제출기간 입니다.</a>
               </h2>
               <blockquote>
-                <p>신청서 제출은 <%= systems[3].end__ %> 까지 가능합니다.</p>
+                <p>지도교수신청서 제출은 <%= systems[3].end__ %> 까지 가능합니다.</p>
                 <p>아래의 버튼을 통해 바로 진행할 수 있습니다.</p>
               </blockquote>
               <a href="system/application" class="btn btn-secondary">바로가기</a>
@@ -216,7 +216,7 @@
         <% } else if (systems[5].isNow) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span><%= systems[5].start_ %> ~ <%= systems[5].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -224,10 +224,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">신청서 제출기간 입니다.</a>
+                <a href="#">지도교수신청서 제출기간 입니다.</a>
               </h2>
               <blockquote>
-                <p>신청서 제출은 <%= systems[5].end__ %> 까지 가능합니다.</p>
+                <p>지도교수신청서 제출은 <%= systems[5].end__ %> 까지 가능합니다.</p>
                 <p>아래의 버튼을 통해 바로 진행할 수 있습니다.</p>
               </blockquote>
               <a href="system/application" class="btn btn-secondary">바로가기</a>
@@ -236,7 +236,7 @@
         <% } else { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span>(일정 미확정)</span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -244,10 +244,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">신청서 제출기간 이전입니다.</a>
+                <a href="#">지도교수신청서 제출기간 이전입니다.</a>
               </h2>
               <blockquote>
-                <p>신청서 제출기간이 아직 확정되지 않았습니다.</p>
+                <p>지도교수신청서 제출기간이 아직 확정되지 않았습니다.</p>
                 <p>이후 다시 확인해주시기 바랍니다.</p>
               </blockquote>
             </div>
@@ -257,7 +257,7 @@
         <% if (student.StudentInfo) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span>제출 완료</span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -265,17 +265,17 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">신청서가 제출되었습니다.</a>
+                <a href="#">지도교수신청서가 제출되었습니다.</a>
               </h2>
               <% if (student.StudentInfoId != 1) { %>
                 <blockquote>
-                  <p>신청서 제출이 완료되었습니다.</p>
+                  <p>지도교수신청서 제출이 완료되었습니다.</p>
                   <p>제출일 : <b><%= student.StudentInfo.time_ %></b></p>
                 </blockquote>
                 <a href="system/application" class="btn btn-info">바로가기</a>
               <% } else { %>
                 <blockquote>
-                  <p>신청서 제출이 완료되었습니다.</p>
+                  <p>지도교수신청서 제출이 완료되었습니다.</p>
                 </blockquote>
               <% } %>
             </div>
@@ -283,7 +283,7 @@
         <% } else { %>
           <li>
             <time class="cbp_tmtime">
-              <span>신청서 제출 단계</span>
+              <span>지도교수신청서 제출 단계</span>
               <span>미제출</span>
             </time>
             <div class="cbp_tmicon timeline-bg-red">
@@ -291,10 +291,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">신청서가 제출되지 않았습니다.</a>
+                <a href="#">지도교수신청서가 제출되지 않았습니다.</a>
               </h2>
               <blockquote>
-                <p>신청서가 제출되지 않았습니다. 시스템 단계가 불일치 합니다.</p>
+                <p>지도교수신청서가 제출되지 않았습니다. 시스템 단계가 불일치 합니다.</p>
                 <p>행정실 또는 질문 및 답변 게시판에 문의해주세요.</b></p>
               </blockquote>
             </div>
@@ -316,10 +316,10 @@
           </div>
           <div class="cbp_tmlabel">
             <h2>
-              <a href="#">희망 교수 선택은 [신청서 제출] 단계 이후에 시작합니다.</a>
+              <a href="#">희망 교수 선택은 [지도교수신청서 제출] 단계 이후에 시작합니다.</a>
             </h2>
             <blockquote>
-              <p>학생은 현재 [<%= system.phase %>] 단계 입니다.</p>
+              <p>학생은 현재 [<%= workPhaseLabel(system.phase) %>] 단계 입니다.</p>
             </blockquote>
           </div>
         </li>
@@ -406,7 +406,7 @@
                   <p>2차 선택 : <%= systems[3].start_ %> ~ <%= systems[3].end_ %> ( <%= systems[3].end_ %> 확정 )</p>
                   <p>3차 선택 : <%= systems[6].start_ %> ~ <%= systems[6].end_ %> ( <%= systems[6].end_ %> 확정 )</p>
                   <p>미배정시 다음 차수로 진행됩니다.</p>
-                  <p>먼저 신청서를 제출해주십시오.</p>
+                  <p>먼저 지도교수신청서를 제출해주십시오.</p>
                 </blockquote>
               </div>
             </li>
@@ -458,11 +458,11 @@
 
 
 
-      <%/* 서약서 및 제안서 제출 */%>
+      <%/* 서약서 및 제안서/연구논문작품신청서 제출 */%>
       <% if (system.id < 9) { %>
         <li>
           <time class="cbp_tmtime">
-            <span>서약서 및 제안서 제출 단계</span>
+            <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
             <span>(일정 미확정)</span>
           </time>
           <div class="cbp_tmicon timeline-bg-secondary">
@@ -470,10 +470,10 @@
           </div>
           <div class="cbp_tmlabel">
             <h2>
-              <a href="#">서약서 및 제안서 제출은 [희망 교수 선택] 단계 이후에 시작합니다.</a>
+              <a href="#">서약서 및 제안서/연구논문작품신청서 제출은 [희망 교수 선택] 단계 이후에 시작합니다.</a>
             </h2>
             <blockquote>
-              <p>학생은 현재 [<%= system.phase %>] 단계 입니다.</p>
+              <p>학생은 현재 [<%= workPhaseLabel(system.phase) %>] 단계 입니다.</p>
               <p>[희망 교수 선택] 단계 이후에 다시 확인해주시기 바랍니다.</p>
             </blockquote>
           </div>
@@ -482,7 +482,7 @@
         <% if (student.islock) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>서약서 및 제안서 제출 단계</span>
+              <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
               <span>(일정 미확정)</span>
             </time>
             <div class="cbp_tmicon timeline-bg-secondary">
@@ -490,10 +490,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">서약서 및 제안서 제출기간 이전입니다.</a>
+                <a href="#">서약서 및 제안서/연구논문작품신청서 제출기간 이전입니다.</a>
               </h2>
               <blockquote>
-                <p>서약서 및 제안서 제출은 다음 학기에 진행됩니다.</p>
+                <p>서약서 및 제안서/연구논문작품신청서 제출은 다음 학기에 진행됩니다.</p>
                 <p>이후 다시 확인해주시기 바랍니다.</p>
               </blockquote>
             </div>
@@ -501,7 +501,7 @@
         <% } else if (systems[7].isUnder) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>서약서 및 제안서 제출 단계</span>
+              <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
               <span><%= systems[7].start_ %> ~ <%= systems[7].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-secondary">
@@ -509,10 +509,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">서약서 및 제안서 제출기간 이전입니다.</a>
+                <a href="#">서약서 및 제안서/연구논문작품신청서 제출기간 이전입니다.</a>
               </h2>
               <blockquote>
-                <p>서약서 및 제안서 제출은 <%= systems[7].start__ %> 부터 가능합니다.</p>
+                <p>서약서 및 제안서/연구논문작품신청서 제출은 <%= systems[7].start__ %> 부터 가능합니다.</p>
                 <p>이후 다시 확인해주시기 바랍니다.</p>
               </blockquote>
             </div>
@@ -520,7 +520,7 @@
         <% } else if (systems[7].isOver && systems[12].isUnder) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>서약서 및 제안서 제출 단계</span>
+              <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
               <span><%= systems[7].start_ %> ~ <%= systems[7].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-secondary">
@@ -539,7 +539,7 @@
         <% } else if (systems[7].isNow || systems[12].isNow || systems[13].isNow) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>서약서 및 제안서 제출 단계</span>
+              <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
               <span><%= systems[7].start_ %> ~ <%= systems[7].end_ %></span>
             </time>
             <div class="cbp_tmicon timeline-bg-secondary">
@@ -556,7 +556,7 @@
                 <p>서약서 파일명 : <b><%= student.oath.name %></b></p>
                 <% } %>
                 <% if (student.proposal) { %>
-                <p>제안서 파일명 : <b><%= student.proposal.name %></b></p>
+                <p>제안서/연구논문작품신청서 파일명 : <b><%= student.proposal.name %></b></p>
                 <% } %>
                 <% if (state[0]==1) { %>
                 <span style="color: #68b828; font-weight: bold; font-size: 15px;"> : 승인됨</span>
@@ -569,10 +569,10 @@
 
               <% } else if (systems[13].isNow) { %>
               <h2>
-                <a href="#">서약서 및 제안서 재업로드 기간 입니다.</a>
+                <a href="#">서약서 및 제안서/연구논문작품신청서 재업로드 기간 입니다.</a>
               </h2>
               <blockquote>
-                <p>서약서 및 제안서 재업로드는 <%= systems[13].end__ %> 까지 가능합니다.</p>
+                <p>서약서 및 제안서/연구논문작품신청서 재업로드는 <%= systems[13].end__ %> 까지 가능합니다.</p>
                 <p>아래의 버튼을 통해 바로 진행할 수 있습니다.</p>
                 <% if (state[0]==1) { %>
                 <p style="color: #68b828; font-weight: bold; font-size: 15px;">승인됨</p>
@@ -586,10 +586,10 @@
 
               <% } else { %>
               <h2>
-                <a href="#">서약서 및 제안서 제출기간 입니다.</a>
+                <a href="#">서약서 및 제안서/연구논문작품신청서 제출기간 입니다.</a>
               </h2>
               <blockquote>
-                <p>서약서 및 제안서 제출은 <%= systems[7].end__ %> 까지 가능합니다.</p>
+                <p>서약서 및 제안서/연구논문작품신청서 제출은 <%= systems[7].end__ %> 까지 가능합니다.</p>
                 <p>아래의 버튼을 통해 바로 진행할 수 있습니다.</p>
                 <% if (state[0]==1) { %>
                 <p style="color: #68b828; font-weight: bold; font-size: 15px;">승인됨</p>
@@ -606,7 +606,7 @@
         <% } else { %>
           <li>
             <time class="cbp_tmtime">
-              <span>서약서 및 제안서 제출 단계</span>
+              <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
               <span>(일정 미확정)</span>
             </time>
             <div class="cbp_tmicon timeline-bg-secondary">
@@ -614,10 +614,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">서약서 및 제안서 제출기간 이전입니다.</a>
+                <a href="#">서약서 및 제안서/연구논문작품신청서 제출기간 이전입니다.</a>
               </h2>
               <blockquote>
-                <p>서약서 및 제안서 제출기간이 아직 확정되지 않았습니다.</p>
+                <p>서약서 및 제안서/연구논문작품신청서 제출기간이 아직 확정되지 않았습니다.</p>
                 <p>이후 다시 확인해주시기 바랍니다.</p>
               </blockquote>
             </div>
@@ -627,7 +627,7 @@
         <% if (student.oath || student.proposal) { %>
           <li>
             <time class="cbp_tmtime">
-              <span>서약서 및 제안서 제출 단계</span>
+              <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
               <span>제출 완료</span>
             </time>
             <div class="cbp_tmicon timeline-bg-secondary">
@@ -635,20 +635,20 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">서약서 및 제안서가 제출되었습니다.</a>
+                <a href="#">서약서 및 제안서/연구논문작품신청서가 제출되었습니다.</a>
               </h2>
               <% if (student.oathId == 1 && student.proposalId == 1) { %>
                 <blockquote>
-                  <p>서약서 및 제안서 제출이 완료되었습니다.</p>
+                  <p>서약서 및 제안서/연구논문작품신청서 제출이 완료되었습니다.</p>
                 </blockquote>
               <% } else { %>
                 <blockquote>
-                  <p>서약서 및 제안서 제출이 완료되었습니다.</p>
+                  <p>서약서 및 제안서/연구논문작품신청서 제출이 완료되었습니다.</p>
                   <% if (student.oath) { %>
                   <p>서약서 파일명 : <b><%= student.oath.name %></b></p>
                   <% } %>
                   <% if (student.proposal) { %>
-                  <p>제안서 파일명 : <b><%= student.proposal.name %></b></p>
+                  <p>제안서/연구논문작품신청서 파일명 : <b><%= student.proposal.name %></b></p>
                   <% } %>
                   <% if (state[0]==1) { %>
                   <span style="color: #68b828; font-weight: bold; font-size: 15px;"> : 승인됨</span>
@@ -660,7 +660,7 @@
                 <a href="<%= student.oath.link %>" class="btn btn-info">서약서 다운로드</a>
                 <% } %>
                 <% if (student.proposal) { %>
-                <a href="<%= student.proposal.link %>" class="btn btn-info">제안서 다운로드</a>
+                <a href="<%= student.proposal.link %>" class="btn btn-info">제안서/연구논문작품신청서 다운로드</a>
                 <% } %>
               <% } %>
             </div>
@@ -668,7 +668,7 @@
         <% } else { %>
           <li>
             <time class="cbp_tmtime">
-              <span>서약서 및 제안서 제출 단계</span>
+              <span>서약서 및 제안서/연구논문작품신청서 제출 단계</span>
               <span>미제출</span>
             </time>
             <div class="cbp_tmicon timeline-bg-secondary">
@@ -676,10 +676,10 @@
             </div>
             <div class="cbp_tmlabel">
               <h2>
-                <a href="#">서약서 및 제안서가 제출되지 않았습니다.</a>
+                <a href="#">서약서 및 제안서/연구논문작품신청서가 제출되지 않았습니다.</a>
               </h2>
               <blockquote>
-                <p>서약서 및 제안서가 제출되지 않았습니다. 시스템 단계가 불일치 합니다.</p>
+                <p>서약서 및 제안서/연구논문작품신청서가 제출되지 않았습니다. 시스템 단계가 불일치 합니다.</p>
                 <p>행정실 또는 질문 및 답변 게시판에 문의해주세요.</b></p>
               </blockquote>
             </div>
@@ -701,11 +701,11 @@
           </div>
           <div class="cbp_tmlabel">
             <h2>
-              <a href="#">중간보고서 제출은 [서약서 및 제안서 제출] 단계 이후에 시작합니다.</a>
+              <a href="#">중간보고서 제출은 [서약서 및 제안서/연구논문작품신청서 제출] 단계 이후에 시작합니다.</a>
             </h2>
             <blockquote>
-              <p>학생은 현재 [<%= system.phase %>] 단계 입니다.</p>
-              <p>[서약서 및 제안서 제출] 단계 이후에 다시 확인해주시기 바랍니다.</p>
+              <p>학생은 현재 [<%= workPhaseLabel(system.phase) %>] 단계 입니다.</p>
+              <p>[서약서 및 제안서/연구논문작품신청서 제출] 단계 이후에 다시 확인해주시기 바랍니다.</p>
             </blockquote>
           </div>
         </li>
@@ -918,7 +918,7 @@
               <a href="#">최종보고서 및 논문/작품, 교내 발표자료 제출은 [중간보고서 제출] 단계 이후에 시작합니다.</a>
             </h2>
             <blockquote>
-              <p>학생은 현재 [<%= system.phase %>] 단계 입니다.</p>
+              <p>학생은 현재 [<%= workPhaseLabel(system.phase) %>] 단계 입니다.</p>
               <p>[중간보고서 제출] 단계 이후에 다시 확인해주시기 바랍니다.</p>
             </blockquote>
           </div>
@@ -1111,7 +1111,7 @@
               <a href="#">논문/작품 심사는 [최종보고서 및 논문/작품, 교내 발표자료 제출] 단계 이후에 시작합니다.</a>
             </h2>
             <blockquote>
-              <p>학생은 현재 [<%= system.phase %>] 단계 입니다.</p>
+              <p>학생은 현재 [<%= workPhaseLabel(system.phase) %>] 단계 입니다.</p>
               <p>[최종보고서 및 논문/작품, 교내 발표자료 제출] 단계 이후에 다시 확인해주시기 바랍니다.</p>
             </blockquote>
           </div>

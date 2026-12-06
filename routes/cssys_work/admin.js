@@ -10,6 +10,8 @@ var xlsx = require('node-xlsx');
 var schedule = require('node-schedule');
 var path = require('path');
 var storage = require('../../lib/minio_storage');
+const recovery = require('../../lib/work-recovery');
+const workPhaseLabel = require('../../lib/work-phase-label');
 var { Op } = require('sequelize');
 var multer = require('multer');
 var upload = multer({
@@ -26,6 +28,42 @@ router.all('*', function (req, res, next) {
 // 페이지 리다이렉션 예외 처리
 router.get('/', function (req, res, next) {
   res.redirect('/cssys/work/admin/main');
+});
+
+async function recoveryStatus(userId) {
+  const period = await models.System.findByPk(recovery.scheduleId);
+  const rows = await recovery.targets(period, userId);
+  await recovery.inspect(rows, { cached: userId === undefined });
+  return rows;
+}
+
+let recoveryOverview;
+router.get('/recovery', async function (req, res, next) {
+  try {
+    recoveryOverview ||= recoveryStatus().finally(() => {
+      recoveryOverview = null;
+    });
+    const rows = await recoveryOverview;
+    if (req.timedout) return;
+    const totals = recovery.counts(rows.flatMap(({ files }) => files));
+    const students = rows.map(({ user, files }) => ({ user, ...recovery.counts(files) }));
+    const complete = students.filter(({ missing, error, mismatch }) => !missing && !error && !mismatch).length;
+    res.set('Cache-Control', 'no-store').render('cssys/work/admin/recovery', { students, totals, complete });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.get('/recovery/:id', async function (req, res, next) {
+  try {
+    if (!/^[1-9]\d*$/.test(req.params.id)) return next();
+    const [row] = await recoveryStatus(req.params.id);
+    if (req.timedout) return;
+    if (!row) return next();
+    res.set('Cache-Control', 'no-store').render('cssys/work/admin/recovery_detail', row);
+  } catch (err) {
+    next(err);
+  }
 });
 
 //------------------------------------------------------------------------------------------
@@ -69,7 +107,7 @@ router.get('/main', async function (req, res, next) {
     });
     console.log(loginTodayCnt);
 
-    var systems = await models.System.findAll();
+    var systems = await models.System.findAll({ order: [['id', 'ASC']] });
     var unUserCnt = 0;
     users.forEach(function (user) {
       if (user.status == 1 || user.status == 3 || user.Student.SystemId == 1 || user.Student.SystemId == 13)
@@ -732,6 +770,8 @@ router.post('/student_list/ajax/get_students', async function (req, res, next) {
     users.forEach(function (user) {
       user.dataValues.index = index++;
       delete user.dataValues.password;
+      const system = user.Student?.System;
+      if (system) system.dataValues.phaseLabel = workPhaseLabel(system.phase);
     });
     res.send({
       aaData: users,
@@ -803,7 +843,10 @@ router.get('/student/:id', async function (req, res, next) {
         if (user.Student[index]) {
           if (index != 'StudentInfo')
             user.Student[index].link =
-              '/cssys/work/ajax/file/download/' + index + '/' + path.basename(user.Student[index].path);
+              '/cssys/work/ajax/file/download/' +
+              index +
+              '/' +
+              encodeURIComponent(path.basename(user.Student[index].path));
           user.Student[index].time_ = moment(user.Student[index].time).format('YYYY년 M월 D일');
         }
       });
@@ -1017,7 +1060,7 @@ router.get('/student_register/:id', async function (req, res, next) {
       order: [['name', 'ASC']],
       include: [models.Prof],
     });
-    var systems = await models.System.findAll();
+    var systems = await models.System.findAll({ where: { id: { [Op.ne]: recovery.scheduleId } } });
     /*systems = systems.filter(function(system) {
             return system.id != 7 && system.id != 8; //3차선택 제외파트 없앰
         });*/
@@ -1071,6 +1114,9 @@ router.post('/student_register/ajax/get_student', async function (req, res, next
 });
 router.post('/student_register', async function (req, res, next) {
   try {
+    if (Number(req.body.SystemId) === recovery.scheduleId) {
+      return res.send({ result: false, text: '자료 재업로드는 학생의 시스템 단계로 지정할 수 없습니다.' });
+    }
     req.body.type = 2;
     req.body.time = new Date();
     req.body.ip = req.ip;
@@ -1287,7 +1333,11 @@ router.post('/student_excel_register', upload.single('file'), async function (re
             else if (data[14].indexOf('2차 지도 학생 선택') >= 0) userTmp.Student.SystemId = 6;
             else if (data[14].indexOf('3차 희망 교수 선택') >= 0) userTmp.Student.SystemId = 7;
             else if (data[14].indexOf('3차 지도 학생 선택') >= 0) userTmp.Student.SystemId = 8;
-            else if (data[14].indexOf('서약서 및 제안서 업로드') >= 0) userTmp.Student.SystemId = 9;
+            else if (
+              data[14].indexOf('서약서 및 제안서 업로드') >= 0 ||
+              data[14].indexOf('서약서 및 제안서/연구논문작품신청서 업로드') >= 0
+            )
+              userTmp.Student.SystemId = 9;
             else if (data[14].indexOf('중간보고서 업로드') >= 0) userTmp.Student.SystemId = 10;
             else if (data[14].indexOf('최종 자료 업로드') >= 0) userTmp.Student.SystemId = 11;
             else if (data[14].indexOf('작품/논문 심사') >= 0) userTmp.Student.SystemId = 12;
@@ -1457,9 +1507,9 @@ router.all('/student_excel_save', async function (req, res, next) {
         '시스템 락',
         '배정 학기',
         '배정 교수',
-        '신청서',
+        '지도교수신청서',
         '서약서',
-        '제안서',
+        '제안서/연구논문작품신청서',
         '중간보고서',
         '최종보고서',
         '작품/논문',
@@ -1490,7 +1540,7 @@ router.all('/student_excel_save', async function (req, res, next) {
         ['미심사', '심사통과', '재심대상자', '기합격'][user.Student.result],
         user.Student.comment,
         user.Student.gryearterm,
-        user.Student.System ? user.Student.System.phase : '(미등록)',
+        user.Student.System ? workPhaseLabel(user.Student.System.phase) : '(미등록)',
         ['아니오', '예'][user.Student.islock ? 1 : 0],
         user.Student.yearterm,
         user.Student.Prof ? user.Student.Prof.User.name : '',
@@ -1568,18 +1618,14 @@ router.get('/qna/modify/:id', function (req, res, next) {
 //------------------------------------------------------------------------------------------
 router.get('/system', async function (req, res, next) {
   try {
-    var systems = await models.System.findAll();
-
-    systems = systems.filter(function (system) {
-      return (system.id > 2 && system.id < 13) || system.id > 13; // 10: id 14, 11: id: 15
-    });
-    systems.splice(7, 0, systems[10], systems[11]);
-    systems.splice(10, 0, systems[14], systems[15]);
-    systems.splice(13, 0, systems[18], systems[19]);
-    systems.splice(16, 6);
+    const byId = new Map((await models.System.findAll()).map((system) => [system.id, system]));
+    const systems = [3, 4, 5, 6, 7, 8, 9, 14, 15, 10, 16, 17, 11, 18, 19, 12, recovery.scheduleId]
+      .map((id) => byId.get(id))
+      .filter(Boolean);
     systems.forEach(function (system) {
-      system.dataValues.start = moment(system.start).format('YYYY-MM-DD');
-      system.dataValues.end = moment(system.end).format('YYYY-MM-DD');
+      const formatTime = system.id === recovery.scheduleId ? recovery.localTime : moment;
+      system.dataValues.start = formatTime(system.start).format('YYYY-MM-DD');
+      system.dataValues.end = formatTime(system.end).format('YYYY-MM-DD');
     });
     res.render('cssys/work/admin/system', {
       date: moment(new Date()).format('YYYY년 M월 D일'),
@@ -1853,20 +1899,34 @@ schedule.scheduleJob('59 23 31 8 *', systemScheduleProc.unlockProc);
 router.post('/system', async function (req, res, next) {
   try {
     var systems = await models.System.findAll();
+    const recoverySystem = systems.find((system) => system.id === recovery.scheduleId);
+    const range = req.body[recovery.scheduleId];
+    if (recoverySystem && range !== undefined) {
+      const parts = typeof range === 'string' ? range.split(' - ') : [];
+      const [start, end] = parts.length === 2 ? parts.map(recovery.parseDay) : [];
+      if (!start?.isValid() || !end?.isValid() || end.isBefore(start)) {
+        return res.status(400).send({ result: false, text: '자료 재업로드 기간을 확인해 주세요.' });
+      }
+      await recoverySystem.update({ start: start.toDate(), end: end.endOf('day').milliseconds(0).toDate() });
+    }
     for (const system of systems) {
-      if (req.body[system.id]) {
-        system.start = req.body[system.id].split(' - ')[0] + ' 00:00:00';
-        system.end = req.body[system.id].split(' - ')[1] + ' 23:59:59';
-      }
-      if (system.id > 1 && system.id < 13) {
-        if (systemSchedule[system.id]) systemSchedule[system.id].cancel();
-        systemSchedule[system.id] = schedule.scheduleJob(new Date(system.end), systemScheduleProc[system.id]);
-        console.log('sysid', system.id, 'sysend', system.end, 'curtime', new Date());
-      } else if (system.id == 15 || system.id == 17 || system.id == 19) {
-        systemSchedule[system.id] = schedule.scheduleJob(new Date(system.end), systemScheduleProc[system.reupload]);
-        console.log('sysid', system.id, 'sysend', system.end, 'curtime', new Date());
-      }
+      if (system.id === recovery.scheduleId) continue;
+      if (!req.body[system.id]) continue;
+      const previousEnd = +new Date(system.end);
+      system.start = req.body[system.id].split(' - ')[0] + ' 00:00:00';
+      system.end = req.body[system.id].split(' - ')[1] + ' 23:59:59';
+      if (!system.changed('start') && !system.changed('end')) continue;
       await system.save();
+      if (previousEnd === +new Date(system.end)) continue;
+      const proc = system.id > 13 ? systemScheduleProc[system.reupload] : systemScheduleProc[system.id];
+      if ((system.id > 1 && system.id < 13) || (system.id >= 14 && system.id <= 19)) {
+        if (systemSchedule[system.id]) systemSchedule[system.id].cancel();
+        if (testing[system.id]) testing[system.id].cancel();
+        systemSchedule[system.id] = schedule.scheduleJob(new Date(system.end), proc);
+        testing[system.id] = schedule.scheduleJob(new Date(system.end), function () {
+          models.ScheduleLog.upsert({ phase: system.phase, scheduletime: system.end });
+        });
+      }
     }
     res.send({
       result: true,
@@ -2044,7 +2104,10 @@ router.post('/paperwork/ajax/get_paperworks', async function (req, res, next) {
         function (index) {
           if (user.Student[index])
             user.Student[index].dataValues.link =
-              '/cssys/work/ajax/file/download/' + index + '/' + path.basename(user.Student[index].path);
+              '/cssys/work/ajax/file/download/' +
+              index +
+              '/' +
+              encodeURIComponent(path.basename(user.Student[index].path));
         },
       );
     });

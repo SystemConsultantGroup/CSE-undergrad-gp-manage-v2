@@ -3,6 +3,12 @@ var express = require('express');
 var router = express.Router();
 var storage = require('../../lib/minio_storage');
 var { Op } = require('sequelize');
+const workPhaseLabel = require('../../lib/work-phase-label');
+
+router.use(function (req, res, next) {
+  res.locals.workPhaseLabel = workPhaseLabel;
+  next();
+});
 
 router.get('*', function (req, res, next) {
   req.session.system = 'work';
@@ -21,7 +27,7 @@ router.all('/ajax/file/download/:title/:file_name', async function (req, res, ne
     var studentfile = await models.StudentFile.findOne({
       where: {
         path: {
-          [Op.like]: '%' + req.params.file_name,
+          [Op.like]: '%' + req.params.file_name.replace(/[\\%_]/g, '\\$&'),
         },
       },
     });

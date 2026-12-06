@@ -1,0 +1,58 @@
+<%- include('../../../partials/head') %>
+<div class="page-container">
+  <div class="sidebar-menu toggle-others fixed">
+    <%- include('./sidebar', { page: 'recovery' }) %>
+  </div>
+  <div class="main-content">
+    <%- include('../../../partials/navbar') %>
+    <div class="page-title"><div class="title-env"><h1 class="title">자료 재업로드</h1></div></div>
+    <div class="panel panel-default">
+      <div class="panel-body">
+        <div class="alert alert-info" role="note">
+          <p>기존에 제출한 원본 파일을 업로드해 주세요. 기존 파일과 형식 및 크기가 일치해야 합니다.</p>
+          <p>동일한 원본 파일임에도 업로드가 되지 않는 경우, 학과사무실로 문의해 주세요.</p>
+        </div>
+        <%- include('../recovery_files', { files, studentView: true }) %>
+      </div>
+    </div>
+    <%- include('./role-footer') %>
+  </div>
+</div>
+<%- include('../../../partials/loading') %>
+<%- include('../../../partials/foot-scripts') %>
+<script src="/cssys/assets/js/jquery.form.min.js"></script>
+<script>
+  jQuery(function($) {
+    $('.recovery-upload').submit(function(e) {
+      e.preventDefault();
+      var form = $(this);
+      var button = form.find('button[type="submit"]');
+      if (button.prop('disabled')) return;
+      var id = form.closest('tr').attr('data-file-id');
+      form.ajaxSubmit({
+        dataType: 'json',
+        beforeSubmit: function() {
+          button.prop('disabled', true);
+          show_loading_bar(70);
+        },
+        success: function(data) {
+          show_loading_bar(100);
+          if (data.result) {
+            var rows = $('tr[data-file-id="' + id + '"]');
+            rows.find('.recovery-status').text('복구 완료');
+            rows.find('.recovery-action').text('-');
+          } else {
+            button.prop('disabled', false);
+            alert(data.text || '파일을 업로드하지 못했습니다.');
+          }
+        },
+        error: function(xhr) {
+          show_loading_bar(100);
+          button.prop('disabled', false);
+          alert((xhr.responseJSON && xhr.responseJSON.text) || '파일을 업로드하지 못했습니다.');
+        }
+      });
+    });
+  });
+</script>
+<%- include('../../../partials/foot-end') %>

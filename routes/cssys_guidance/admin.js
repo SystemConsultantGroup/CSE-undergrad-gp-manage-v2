@@ -975,6 +975,9 @@ router.post('/student_register/ajax/get_student', function (req, res, next) {
 });
 router.post('/student_register', function (req, res, next) {
   // guidance student table이랑 work student table update or create
+  if (Number(req.body.SystemId) === 20) {
+    return res.send({ result: false, text: '자료 재업로드는 학생의 시스템 단계로 지정할 수 없습니다.' });
+  }
   req.body.type = 2;
   req.body.time = new Date();
   req.body.ip = req.ip;
