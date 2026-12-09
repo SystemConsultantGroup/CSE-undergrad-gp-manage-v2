@@ -163,12 +163,14 @@ test('파일명·확장자와 무관하게 기존 키만 복구하고 원본 DB 
   const beforeStudent = (await student.reload()).toJSON();
   const beforeFile = (await file.reload()).toJSON();
   const tempPaths = await uploadTempPaths();
-  await submit(owner, 'oath', file.id, 'wrong.pdf', contents, 'text/plain').expect(400);
   await submit(owner, 'oath', file.id, 'wrong.pdf', Buffer.from('wrong size')).expect(400);
   await submit(owner, 'midreport', submitted.midreport.id, 'different.pdf', Buffer.alloc(contents.length, 65)).expect(
     409,
   );
-  await submit(owner, 'oath', file.id).field('path', 'recovery/ignored-client-key').expect(200, { result: true });
+  // Same bytes with a different client MIME type must still restore.
+  await submit(owner, 'oath', file.id, 'wrong.pdf', contents, 'text/plain')
+    .field('path', 'recovery/ignored-client-key')
+    .expect(200, { result: true });
   await submit(owner, 'oath', file.id).expect(409);
   expect(await uploadTempPaths()).toEqual(tempPaths);
   expect((await student.reload()).toJSON()).toEqual(beforeStudent);
@@ -183,6 +185,7 @@ test('파일명·확장자와 무관하게 기존 키만 복구하고 원본 DB 
   });
   const stat = await client.statObject(bucket, file.path);
   expect(stat.metaData['cssys-recovery-id']).toBe(log.recoveryId);
+  expect(stat.metaData['content-type']).toBe(beforeFile.type);
   const dl = await owner
     .get(`/cssys/work/ajax/file/download/oath/${encodeURIComponent(legacyName)}`)
     .buffer(true)

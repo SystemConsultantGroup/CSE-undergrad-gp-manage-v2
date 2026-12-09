@@ -180,6 +180,57 @@ test.each([object(), object(1)])('존재하는 Object는 크기에 관계없이 
   expect(storage.uploadTempFile).not.toHaveBeenCalled();
 });
 
+test('MIME Type이 달라도 크기가 같으면 기존 DB MIME Type으로 복구하고 경고만 남긴다', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const row = rows()[0].files[0];
+  const original = { ...row.file };
+  const upload = { path: 'temp', size: 20, mimetype: 'application/octet-stream' };
+  expect(await recovery.restore(row, upload, 9, '', async () => true)).toEqual({ status: 200 });
+  expect(warn).toHaveBeenCalledWith('[RECOVERY_MIME_MISMATCH]', {
+    fileId: 2,
+    section: 'oath',
+    expectedMime: 'application/pdf',
+    actualMime: 'application/octet-stream',
+  });
+  expect(storage.uploadTempFile).toHaveBeenCalledWith(
+    'temp',
+    'legacy/0',
+    'application/pdf',
+    expect.any(Object),
+    undefined,
+  );
+  expect(models.RecoveryLog.upsert).toHaveBeenCalled();
+  expect(row.file).toEqual(original);
+});
+
+test('MIME Type 표기만 다르면 경고하지 않는다', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const upload = { path: 'temp', size: 20, mimetype: 'Application/PDF; charset=binary' };
+  expect(await recovery.restore(rows()[0].files[0], upload, 9, '', async () => true)).toEqual({ status: 200 });
+  expect(warn).not.toHaveBeenCalled();
+});
+
+test.each([
+  [{ path: 'temp', size: 19, mimetype: 'application/pdf' }, 19],
+  [{ path: 'temp', size: 21, mimetype: 'text/plain' }, 21],
+  [undefined, undefined],
+])('업로드 파일이 없거나 크기가 1 Byte라도 다르면 400으로 거절한다 (%j)', async (upload, actualSize) => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const canUpload = jest.fn(async () => true);
+  const result = await recovery.restore(rows()[0].files[0], upload, 9, '', canUpload);
+  expect(result).toEqual({ status: 400, text: '기존 파일과 파일 크기(Byte)가 같아야 합니다.' });
+  expect(warn).toHaveBeenCalledWith('[RECOVERY_SIZE_MISMATCH]', {
+    fileId: 2,
+    section: 'oath',
+    expectedSize: 20,
+    actualSize,
+  });
+  expect(stat).not.toHaveBeenCalled();
+  expect(canUpload).not.toHaveBeenCalled();
+  expect(storage.uploadTempFile).not.toHaveBeenCalled();
+  expect(models.RecoveryLog.upsert).not.toHaveBeenCalled();
+});
+
 test('PUT 응답 유실 후 이번 복구 메타데이터가 확인되면 성공으로 처리한다', async () => {
   storage.uploadTempFile.mockImplementation(async (path, key, type, metadata) => {
     stat.mockResolvedValue({
