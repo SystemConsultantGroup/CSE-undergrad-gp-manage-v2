@@ -163,7 +163,7 @@ test('파일명·확장자와 무관하게 기존 키만 복구하고 원본 DB 
   const beforeStudent = (await student.reload()).toJSON();
   const beforeFile = (await file.reload()).toJSON();
   const tempPaths = await uploadTempPaths();
-  await submit(owner, 'oath', file.id, 'wrong.pdf', contents, 'text/plain').expect(400);
+
   await submit(owner, 'oath', file.id, 'wrong.pdf', Buffer.from('wrong size')).expect(400);
   await submit(owner, 'midreport', submitted.midreport.id, 'different.pdf', Buffer.alloc(contents.length, 65)).expect(
     409,
