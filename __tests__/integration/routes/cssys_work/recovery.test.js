@@ -168,7 +168,9 @@ test('파일명·확장자와 무관하게 기존 키만 복구하고 원본 DB 
   await submit(owner, 'midreport', submitted.midreport.id, 'different.pdf', Buffer.alloc(contents.length, 65)).expect(
     409,
   );
-  await submit(owner, 'oath', file.id).field('path', 'recovery/ignored-client-key').expect(200, { result: true });
+  await submit(owner, 'oath', file.id, 'wrong.pdf', contents, 'text/plain')
+  .field('path', 'recovery/ignored-client-key')
+  .expect(200, { result: true });
   await submit(owner, 'oath', file.id).expect(409);
   expect(await uploadTempPaths()).toEqual(tempPaths);
   expect((await student.reload()).toJSON()).toEqual(beforeStudent);
