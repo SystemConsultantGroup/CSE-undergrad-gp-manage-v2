@@ -160,12 +160,27 @@ describe('CSSYS Index Routes Integration', () => {
             password_confirm: newPassword,
             ...data,
           });
-      await change({ token: 'bad' }).expect(403);
-      await change({ current_password: 'incorrect' }).expect(400);
-      await change({ password_confirm: 'Different!77' }).expect(400);
-      await change({ password: 'short', password_confirm: 'short' }).expect(400);
-      await change({ password: oldPassword, password_confirm: oldPassword }).expect(400);
-      await change({ password: 'PENDING_STUDENT!3', password_confirm: 'PENDING_STUDENT!3' }).expect(400);
+
+      const expectRejected = async (data, message) => {
+        const res = await change(data).expect(200);
+        expect(res.text).toContain(`role="alert">${message}</div>`);
+      };
+
+      await expectRejected({ token: 'bad' }, '페이지를 새로고침한 후 다시 시도해주세요.');
+      await expectRejected({ current_password: 'incorrect' }, '현재 비밀번호를 다시 확인해주세요.');
+      await expectRejected({ password_confirm: 'Different!77' }, '새 비밀번호와 확인 입력이 일치하지 않습니다.');
+      await expectRejected(
+        { password: 'short', password_confirm: 'short' },
+        '비밀번호는 영문자, 숫자, 특수문자를 모두 포함해 8자 이상이어야 합니다.',
+      );
+      await expectRejected(
+        { password: oldPassword, password_confirm: oldPassword },
+        '현재 비밀번호와 다른 비밀번호를 입력해주세요.',
+      );
+      await expectRejected(
+        { password: 'PENDING_STUDENT!3', password_confirm: 'PENDING_STUDENT!3' },
+        '비밀번호에 아이디를 포함할 수 없습니다.',
+      );
       await account.reload();
       expect(account.password_valid).toBe(false);
       expect(account.password).toBe(sha256(oldPassword));

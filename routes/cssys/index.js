@@ -52,10 +52,12 @@ function getSignedInRedirect(req) {
   return getLoginRedirectPath(req.session.user, req.session.system);
 }
 
-function renderPasswordChange(req, res, error, status = error ? 400 : 200) {
+// TODO : 추후 정통처 문제 해결되면 이거 원복하기
+// 정보통신처 장비가 4xx 응답을 본문 없는 404로 바꿔 전달하므로 실패 화면도 200으로 응답(임시조치)
+function renderPasswordChange(req, res, error) {
   req.session.passwordChangeToken ??= crypto.randomBytes(32).toString('hex');
   res.set('Cache-Control', 'no-store');
-  return res.status(status).render('cssys/password_change', { error, token: req.session.passwordChangeToken });
+  return res.status(200).render('cssys/password_change', { error, token: req.session.passwordChangeToken });
 }
 
 function renderLogin(req, res, options) {
@@ -202,7 +204,7 @@ router.post('/password/change', async function (req, res, next) {
 
   const { token, current_password: current, password, password_confirm: confirmation } = req.body;
   if (!req.session.passwordChangeToken || token !== req.session.passwordChangeToken) {
-    return renderPasswordChange(req, res, '페이지를 새로고침한 후 다시 시도해주세요.', 403);
+    return renderPasswordChange(req, res, '페이지를 새로고침한 후 다시 시도해주세요.');
   }
   if (typeof current !== 'string' || !current) {
     return renderPasswordChange(req, res, '현재 비밀번호를 입력해주세요.');
@@ -230,7 +232,7 @@ router.post('/password/change', async function (req, res, next) {
       { where: { id: user.id, password: user.password } },
     );
     if (updated !== 1) {
-      return renderPasswordChange(req, res, '비밀번호가 이미 변경되었습니다. 다시 로그인해주세요.', 409);
+      return renderPasswordChange(req, res, '비밀번호가 이미 변경되었습니다. 다시 로그인해주세요.');
     }
 
     const { user: sessionUser, system, ip } = req.session;

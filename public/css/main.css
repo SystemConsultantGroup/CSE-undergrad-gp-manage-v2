@@ -102,9 +102,9 @@ textarea {
 textarea:focus {
   outline: none;
 }
-input[type="search"],
-input[type="checkbox"],
-input[type="radio"] {
+input[type='search'],
+input[type='checkbox'],
+input[type='radio'] {
   -webkit-appearance: none;
 }
 body {
@@ -218,7 +218,7 @@ body #wrap #slide .next {
 @media screen and (max-height: 768px) {
   body #wrap #slide .prev,
   body #wrap #slide .next {
-    top: calc(384px);
+    top: calc(768px / 2);
   }
 }
 body #wrap #slide .prev {
@@ -231,7 +231,7 @@ body #wrap #slide .next {
 }
 @media screen and (max-width: 1170px) {
   body #wrap #slide .next {
-    left: calc(1117px);
+    left: calc(1170px - 53px);
   }
 }
 body #wrap #header,
